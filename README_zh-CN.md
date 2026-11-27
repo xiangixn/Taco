@@ -58,6 +58,8 @@ cd ..
 
 Isaac Sim 5.1 的 Linux wheel 需要 Python 3.11 和 glibc 2.35 或更高版本。[系统要求][sim-requirements]
 
+回放验证使用 Ubuntu 22.04.5 x86_64、RTX 4090 和 NVIDIA 驱动 580.126.09。以下命令固定 `taco` 独立环境中的主要 Python 包。可用 `nvidia-smi` 核对本机 GPU 和驱动，并按 NVIDIA 的要求确认兼容性。[系统要求][sim-requirements]
+
 ```bash
 git clone https://github.com/xiangixn/Taco.git
 cd Taco
@@ -82,7 +84,7 @@ python -m pip --version
 
 [NVIDIA Isaac Sim 5.1.0 官方 pip 安装指南][sim-pip]
 
-安装 CUDA 12.8 版 PyTorch，并在 GPU 上解一次线性方程。回放加载 USD 场景、设置物体位姿时会用到同一算子。[PyTorch 2.7.0 安装包][torch-wheels]
+在当前 `taco` 环境中安装 CUDA 12.8 版 PyTorch wheel，再用 GPU 解一次线性方程。仿真回放设置 USD 物体位姿时会用到同一个算子。[PyTorch 2.7.0 安装包][torch-wheels]
 
 ```bash
 python -m pip install pip==25.3 setuptools==80.9.0 wheel==0.45.1
@@ -91,13 +93,18 @@ python -m pip install torch==2.7.0+cu128 torchvision==0.22.0+cu128 \
 python -c 'import torch; a=torch.eye(2, device="cuda"); print(torch.linalg.solve(a, a))'
 ```
 
-检查通过后继续安装 Isaac Sim。部分 Linux 镜像会用预加载库接管 `dlopen`，使 CUDA 求解找不到 wheel 自带的 `libtorch_cuda_linalg.so`。遇到该报错时，每次打开新终端并激活环境后执行下方命令，再重跑检查。若库文件本身缺失，重新安装上面指定的 CUDA wheel。
+<details>
+<summary>CUDA 求解找不到 libtorch_cuda_linalg.so</summary>
+
+仅当 GPU 求解报错找不到 `libtorch_cuda_linalg.so` 时启用这个处理。脚本从当前环境的 PyTorch 安装位置查找库文件；确认文件存在后，将目录加入当前终端的库搜索路径，再重跑上面的 GPU 检查。若 wheel 中缺少该文件，重新安装上面指定的 PyTorch wheel。
 
 ```bash
 TORCH_LIB="$(python -c 'from pathlib import Path; import torch; print(Path(torch.__file__).resolve().parent / "lib")')" &&
   test -r "$TORCH_LIB/libtorch_cuda_linalg.so" &&
   export LD_LIBRARY_PATH="$TORCH_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ```
+
+</details>
 
 从 NVIDIA 软件包索引下载仿真器及其扩展缓存。
 
@@ -131,6 +138,36 @@ python -m pip check
 python -m pip install -e 'benchmarks/openpi/openpi-client[sim]' \
   tyro==0.9.17 typeguard==4.4.2 typing-extensions==4.12.2
 python -m pip check
+```
+
+### 检查 Taco 环境
+
+装完 Taco 及所需的可选仿真客户端后，核对核心版本并重跑 GPU 求解。这些检查覆盖指定的 Python 和核心包版本。间接依赖可能随系统和安装时间变化。
+
+```bash
+python -m pip check && python - <<'PYTHON'
+import sys
+from importlib.metadata import version
+
+if sys.version_info[:2] != (3, 11):
+    raise SystemExit(f"Expected Python 3.11, found {sys.version.split()[0]}")
+
+expected = {
+    "isaacsim": "5.1.0",
+    "torch": "2.7.0+cu128",
+    "torchvision": "0.22.0+cu128",
+}
+for name, pinned in expected.items():
+    installed = version(name)
+    if installed != pinned:
+        raise SystemExit(f"Expected {name}=={pinned}, found {installed}")
+    print(f"{name}=={installed}")
+
+import torch
+
+a = torch.eye(2, device="cuda")
+print(torch.linalg.solve(a, a))
+PYTHON
 ```
 
 ### 首次启动与运行资产

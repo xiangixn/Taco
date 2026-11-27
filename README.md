@@ -58,6 +58,8 @@ cd ..
 
 Isaac Sim 5.1 wheels for Linux require Python 3.11 and glibc 2.35 or later. [System requirements][sim-requirements]
 
+Replay was validated on Ubuntu 22.04.5 x86_64 with an RTX 4090 and NVIDIA driver 580.126.09. The commands below pin the core Python packages in the dedicated `taco` environment. Use `nvidia-smi` to check your GPU and driver against NVIDIA’s requirements. [System requirements][sim-requirements]
+
 ```bash
 git clone https://github.com/xiangixn/Taco.git
 cd Taco
@@ -82,7 +84,7 @@ Check that pip reports a path inside the active environment. Keep it active for 
 
 [NVIDIA Isaac Sim 5.1.0 official pip installation guide][sim-pip]
 
-Install the CUDA 12.8 PyTorch wheels and solve a small linear system on the GPU. Replay uses this operation when setting USD asset poses. [PyTorch 2.7.0 wheels][torch-wheels]
+Install the CUDA 12.8 PyTorch wheels in the active `taco` environment and solve a small linear system on the GPU. Replay uses this operation when setting USD asset poses. [PyTorch 2.7.0 wheels][torch-wheels]
 
 ```bash
 python -m pip install pip==25.3 setuptools==80.9.0 wheel==0.45.1
@@ -91,13 +93,18 @@ python -m pip install torch==2.7.0+cu128 torchvision==0.22.0+cu128 \
 python -c 'import torch; a=torch.eye(2, device="cuda"); print(torch.linalg.solve(a, a))'
 ```
 
-If the check passes, continue with Isaac Sim. On some Linux images, a preloaded library intercepts `dlopen`, and the CUDA solver cannot find `libtorch_cuda_linalg.so` even though the wheel includes it. If you get this error, run the following after activating the environment in each new shell, then repeat the check. If the library file is missing, reinstall the pinned CUDA wheel above.
+<details>
+<summary>CUDA solve cannot load libtorch_cuda_linalg.so</summary>
+
+Use this workaround only if the GPU solve reports that it cannot load `libtorch_cuda_linalg.so`. The command locates the library in the active PyTorch installation and adds its directory to the current shell’s library search path when the file exists. Then repeat the GPU check. Reinstall the pinned PyTorch wheel above if the file is missing.
 
 ```bash
 TORCH_LIB="$(python -c 'from pathlib import Path; import torch; print(Path(torch.__file__).resolve().parent / "lib")')" &&
   test -r "$TORCH_LIB/libtorch_cuda_linalg.so" &&
   export LD_LIBRARY_PATH="$TORCH_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ```
+
+</details>
 
 Download the simulator and its extension cache from NVIDIA’s package index.
 
@@ -131,6 +138,36 @@ For simulation policy evaluation, install the client once in the same Taco Conda
 python -m pip install -e 'benchmarks/openpi/openpi-client[sim]' \
   tyro==0.9.17 typeguard==4.4.2 typing-extensions==4.12.2
 python -m pip check
+```
+
+### Verify the Taco environment
+
+After installing Taco and any optional simulation client, check the core package versions and repeat the GPU solve. These checks verify the pinned core stack. Transitive dependencies can vary by platform and installation date.
+
+```bash
+python -m pip check && python - <<'PYTHON'
+import sys
+from importlib.metadata import version
+
+if sys.version_info[:2] != (3, 11):
+    raise SystemExit(f"Expected Python 3.11, found {sys.version.split()[0]}")
+
+expected = {
+    "isaacsim": "5.1.0",
+    "torch": "2.7.0+cu128",
+    "torchvision": "0.22.0+cu128",
+}
+for name, pinned in expected.items():
+    installed = version(name)
+    if installed != pinned:
+        raise SystemExit(f"Expected {name}=={pinned}, found {installed}")
+    print(f"{name}=={installed}")
+
+import torch
+
+a = torch.eye(2, device="cuda")
+print(torch.linalg.solve(a, a))
+PYTHON
 ```
 
 ### First launch and runtime assets
