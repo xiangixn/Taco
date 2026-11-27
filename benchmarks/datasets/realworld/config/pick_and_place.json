@@ -1,0 +1,418 @@
+{
+  "task_suite_name": "pick_and_place",
+  "basket": {
+    "label": "basket",
+    "name": "target_object_4"
+  },
+  "tasks": [
+    {
+      "task_id": 0,
+      "language_instruction": "Firmly pick up the Vitasoy and put it into the basket.",
+      "object_label": "milk",
+      "object_name": "target_object_1",
+      "paired_gentle_task_id": 1,
+      "task_name": "pick_and_place_milk_firm",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_1",
+          "target": "target_object_4",
+          "height_threshold": 0.06,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_2",
+            "target_object_3"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    },
+    {
+      "task_id": 1,
+      "language_instruction": "Gently pick up the Vitasoy and put it into the basket.",
+      "object_label": "milk",
+      "object_name": "target_object_1",
+      "task_name": "pick_and_place_milk_gentle",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_1",
+          "target": "target_object_4",
+          "height_threshold": 0.06,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_2",
+            "target_object_3"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    },
+    {
+      "task_id": 2,
+      "language_instruction": "Firmly pick up the Coca-Cola and put it into the basket.",
+      "object_label": "coca_cola",
+      "object_name": "target_object_2",
+      "paired_gentle_task_id": 3,
+      "task_name": "pick_and_place_coca_cola_firm",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_2",
+          "target": "target_object_4",
+          "height_threshold": 0.06,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_1",
+            "target_object_3"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    },
+    {
+      "task_id": 3,
+      "language_instruction": "Gently pick up the Coca-Cola and put it into the basket.",
+      "object_label": "coca_cola",
+      "object_name": "target_object_2",
+      "task_name": "pick_and_place_coca_cola_gentle",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_2",
+          "target": "target_object_4",
+          "height_threshold": 0.06,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_1",
+            "target_object_3"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    },
+    {
+      "task_id": 4,
+      "language_instruction": "Firmly pick up the cookie and put it into the basket.",
+      "object_label": "cookie",
+      "object_name": "target_object_3",
+      "paired_gentle_task_id": 5,
+      "task_name": "pick_and_place_cookie_firm",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_3",
+          "target": "target_object_4",
+          "height_threshold": 0.1,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_1",
+            "target_object_2"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    },
+    {
+      "task_id": 5,
+      "language_instruction": "Gently pick up the cookie and put it into the basket.",
+      "object_label": "cookie",
+      "object_name": "target_object_3",
+      "task_name": "pick_and_place_cookie_gentle",
+      "goals": [
+        {
+          "relationship": "inside",
+          "ref_obj": "target_object_3",
+          "target": "target_object_4",
+          "height_threshold": 0.1,
+          "height_diff": 0.0,
+          "ignore_height": "False",
+          "enable_force_threshold": "False",
+          "unchanged_objects": [
+            "target_object_1",
+            "target_object_2"
+          ],
+          "position_tolerance": 0.02,
+          "orientation_tolerance": 0.2617993877991494
+        }
+      ]
+    }
+  ],
+  "total_tasks": 6,
+  "scene": {
+    "problem_name": "realworld_tabletop_manipulation",
+    "bddl_file": "",
+    "obj_of_interest": [],
+    "targets": [],
+    "goals": [
+      {
+        "any_of": [
+          {
+            "relationship": "inside",
+            "ref_obj": "target_object_1",
+            "target": "target_object_4",
+            "height_threshold": 0.06,
+            "height_diff": 0.0,
+            "ignore_height": "False",
+            "enable_force_threshold": "False",
+            "unchanged_objects": [
+              "target_object_2",
+              "target_object_3"
+            ],
+            "position_tolerance": 0.02,
+            "orientation_tolerance": 0.2617993877991494
+          },
+          {
+            "relationship": "inside",
+            "ref_obj": "target_object_2",
+            "target": "target_object_4",
+            "height_threshold": 0.06,
+            "height_diff": 0.0,
+            "ignore_height": "False",
+            "enable_force_threshold": "False",
+            "unchanged_objects": [
+              "target_object_1",
+              "target_object_3"
+            ],
+            "position_tolerance": 0.02,
+            "orientation_tolerance": 0.2617993877991494
+          },
+          {
+            "relationship": "inside",
+            "ref_obj": "target_object_3",
+            "target": "target_object_4",
+            "height_threshold": 0.1,
+            "height_diff": 0.0,
+            "ignore_height": "False",
+            "enable_force_threshold": "False",
+            "unchanged_objects": [
+              "target_object_1",
+              "target_object_2"
+            ],
+            "position_tolerance": 0.02,
+            "orientation_tolerance": 0.2617993877991494
+          }
+        ]
+      }
+    ],
+    "fixtures": {
+      "main_table": {
+        "type": "table",
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "initial_pose": [
+          0.0,
+          0.0,
+          0.9
+        ]
+      }
+    },
+    "objects": {
+      "target_object_1": {
+        "type": "vitasoy",
+        "scale": [
+          0.07,
+          0.056,
+          0.056
+        ],
+        "initial_region": "main_table_target_object_region_vitasoy"
+      },
+      "target_object_2": {
+        "type": "Coca-Cola",
+        "scale": [
+          0.06,
+          0.0704,
+          0.06
+        ],
+        "initial_region": "main_table_target_object_region_coca_cola"
+      },
+      "target_object_3": {
+        "type": "cookie",
+        "scale": [
+          0.07,
+          0.0822,
+          0.07
+        ],
+        "initial_region": "main_table_target_object_region_cookie"
+      },
+      "target_object_4": {
+        "type": "basket",
+        "scale": [
+          0.16,
+          0.16,
+          0.108
+        ],
+        "initial_region": "main_table_target_object_region_basket",
+        "placement_xy_bounds": [
+          [-0.132, -0.047],
+          [0.125, 0.047]
+        ]
+      }
+    },
+    "regions": {
+      "main_table_target_object_region_vitasoy": {
+        "_comment": "Y = 0.168 m",
+        "pose_range": {
+          "x": [
+            -0.053,
+            -0.053
+          ],
+          "y": [
+            0.168,
+            0.168
+          ],
+          "z": [
+            0.765,
+            0.765
+          ],
+          "roll": [
+            0.0,
+            0.0
+          ],
+          "pitch": [
+            -1.5707963267948966,
+            -1.5707963267948966
+          ],
+          "yaw": [
+            -1.1,
+            -1.1
+          ]
+        },
+        "target": "main_table"
+      },
+      "main_table_target_object_region_coca_cola": {
+        "pose_range": {
+          "x": [
+            0.0135,
+            0.0135
+          ],
+          "y": [
+            -0.08,
+            -0.08
+          ],
+          "z": [
+            0.778,
+            0.778
+          ],
+          "roll": [
+            -1.5707963267948966,
+            -1.5707963267948966
+          ],
+          "pitch": [
+            0.0,
+            0.0
+          ],
+          "yaw": [
+            -3.141592653589793,
+            -3.141592653589793
+          ]
+        },
+        "target": "main_table"
+      },
+      "main_table_target_object_region_cookie": {
+        "pose_range": {
+          "x": [
+            0.092,
+            0.092
+          ],
+          "y": [
+            0.035,
+            0.035
+          ],
+          "z": [
+            0.791,
+            0.791
+          ],
+          "roll": [
+            1.5707963267948966,
+            1.5707963267948966
+          ],
+          "pitch": [
+            0.0,
+            0.0
+          ],
+          "yaw": [
+            -3.541592653589793,
+            -3.541592653589793
+          ]
+        },
+        "target": "main_table"
+      },
+      "main_table_target_object_region_basket": {
+        "pose_range": {
+          "x": [
+            0.05,
+            0.05
+          ],
+          "y": [
+            -0.258,
+            -0.258
+          ],
+          "z": [
+            0.761,
+            0.761
+          ],
+          "roll": [
+            0.0,
+            0.0
+          ],
+          "pitch": [
+            0.0,
+            0.0
+          ],
+          "yaw": [
+            -3.141592653589793,
+            -3.141592653589793
+          ]
+        },
+        "target": "main_table"
+      }
+    },
+    "workspace_name": "table",
+    "workspace_full_size": [
+      1.0,
+      1.2,
+      0.05
+    ],
+    "workspace_offset": [
+      0.0,
+      0.0,
+      0.9
+    ],
+    "robot_base_pos": [
+      -0.66,
+      0.0,
+      0.912
+    ],
+    "robot_base_ori": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "tactile_targets": [
+      "target_object_1",
+      "target_object_2",
+      "target_object_3"
+    ],
+    "black_backdrop": true
+  }
+}

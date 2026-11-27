@@ -1,0 +1,21 @@
+{
+  "task_suite_name": "real_plus",
+  "total_tasks": 3,
+  "tasks": [
+    {
+      "task_id": 0,
+      "task_name": "erase_whiteboard",
+      "language_instruction": "Erase the writing on the whiteboard."
+    },
+    {
+      "task_id": 1,
+      "task_name": "turn_fan_knob",
+      "language_instruction": "Turn the knob to turn on the fan."
+    },
+    {
+      "task_id": 2,
+      "task_name": "swipe_card",
+      "language_instruction": "Swipe the card through the card reader."
+    }
+  ]
+}

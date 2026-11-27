@@ -1,0 +1,10 @@
+{
+  "repo_id": "zxie701/synthesis-retail-pickplace4tabero",
+  "repo_type": "dataset",
+  "revision": "fc3aaef633f76ce43be8fed75f625bea0b85d2a4",
+  "subdirectory": "tabero/material_safe_v6",
+  "manifest_sha256": "ef0fecd5f0327981731ec82afd256a113fe47a57acc194daa38cf42d83c462b1",
+  "asset_count": 132,
+  "material_variants": 28,
+  "raw_asset_count_preserved": 133
+}

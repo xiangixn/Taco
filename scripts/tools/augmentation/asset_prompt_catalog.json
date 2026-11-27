@@ -1,0 +1,329 @@
+{
+  "assets": [
+    {
+      "asset": "snack048",
+      "textures": [
+        "usd/c19b1d18-5709-4da8-b2d9-746c3cdbdd5f/usd/814a9b1b97e8e931/814a9b1b97e8e931/1/resource/img/45e4985a5e92f8624e50a7f892caecdb.png"
+      ],
+      "object_phrase": "Cadbury candy box",
+      "visual_evidence": "Purple Cadbury/怡口莲 candy packaging with a filled toffee/candy illustration; use candy rather than infer chocolate composition.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the Cadbury candy box and put it into the basket.",
+        "Gently": "Gently pick up the Cadbury candy box and put it into the basket."
+      }
+    },
+    {
+      "asset": "snack049",
+      "textures": [
+        "usd/784a5c34-9d80-41e4-ab6f-56d71a34c8d3/usd/92901da6a019b707/92901da6a019b707/1/resource/img/dc6b781268b4645df5838e5938e4e697.png"
+      ],
+      "object_phrase": "Wrigley’s Doublemint chewing gum pack",
+      "visual_evidence": "Green WRIGLEY’S DOUBLEMINT pack.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the Wrigley’s Doublemint chewing gum pack and put it into the basket.",
+        "Gently": "Gently pick up the Wrigley’s Doublemint chewing gum pack and put it into the basket."
+      }
+    },
+    {
+      "asset": "icecream002",
+      "textures": [
+        "usd/4723c7d4-71ea-40e9-9586-56ded86eac05/usd/b71b2901c6bf93fd/b71b2901c6bf93fd/1/resource/img/9f7e31a7ee9dade3c5fe9d7c2ca262d6.png"
+      ],
+      "object_phrase": "ice cream container",
+      "visual_evidence": "Blue packaging explicitly reads ice cream; no reliable brand.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the ice cream container and put it into the basket.",
+        "Gently": "Gently pick up the ice cream container and put it into the basket."
+      }
+    },
+    {
+      "asset": "icecream003",
+      "textures": [
+        "usd/db28b51e-9c5f-4445-a304-11b13787bcd8/usd/a6e21e8d7e242f6/a6e21e8d7e242f6/1/resource/img/b448da825d36226056a90d047b0e5abb.png"
+      ],
+      "object_phrase": "banana dairy dessert tub",
+      "visual_evidence": "Тёма label with banana image, Ukrainian curd-paste/banana wording; avoid calling ice cream.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the banana dairy dessert tub and put it into the basket.",
+        "Gently": "Gently pick up the banana dairy dessert tub and put it into the basket."
+      }
+    },
+    {
+      "asset": "snack037",
+      "textures": [
+        "usd/79bfe047-4d4f-4427-95cb-562648ac95a2/usd/809371787bf83fec/809371787bf83fec/1/resource/img/2cefd6f8286e98a82ca5c11772e998e5.png"
+      ],
+      "object_phrase": "Flora Buttery spread tub",
+      "visual_evidence": "Gold Flora BUTTERY label.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the Flora Buttery spread tub and put it into the basket.",
+        "Gently": "Gently pick up the Flora Buttery spread tub and put it into the basket."
+      }
+    },
+    {
+      "asset": "snack038",
+      "textures": [
+        "usd/792a5b63-81ac-45f6-afe1-d4e7b218af70/usd/cb01cf40d60df555/cb01cf40d60df555/1/resource/img/e96014459da92c138c7c8146300012a0.png"
+      ],
+      "object_phrase": "Flora Light spread tub",
+      "visual_evidence": "Blue FLORA LIGHT label.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the Flora Light spread tub and put it into the basket.",
+        "Gently": "Gently pick up the Flora Light spread tub and put it into the basket."
+      }
+    },
+    {
+      "asset": "drink056",
+      "textures": [
+        "usd/001db7d2-ba63-42da-b7fd-835635959ce6/usd/24fa58e35428a5fa/24fa58e35428a5fa/1/resource/img/0eeb92c61af55d232335ad5edd20a842.png"
+      ],
+      "object_phrase": "glass milk bottle",
+      "visual_evidence": "Black Milk label on glass bottle; no inferred brand.",
+      "review_method": "Direct visual inspection of resolved USD texture; 2026-10-16",
+      "prompts": {
+        "Firmly": "Firmly pick up the glass milk bottle and put it into the basket.",
+        "Gently": "Gently pick up the glass milk bottle and put it into the basket."
+      },
+      "episode_overrides": {
+        "t0_milkf_taskmilkf02_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_0.jpg",
+          "source_episode_index": 23
+        },
+        "t0_milkf_taskmilkf02_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_0.jpg",
+          "source_episode_index": 82
+        },
+        "t0_milkf_taskmilkf03_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_0.jpg",
+          "source_episode_index": 122
+        },
+        "t0_milkf_taskmilkf03_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_1.jpg",
+          "source_episode_index": 181
+        },
+        "t1_milkg_taskmilkg03_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_1.jpg",
+          "source_episode_index": 222
+        },
+        "t1_milkg_taskmilkg03_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_1.jpg",
+          "source_episode_index": 277
+        },
+        "t1_milkg_taskmilkg04_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_2.jpg",
+          "source_episode_index": 319
+        },
+        "t1_milkg_taskmilkg04_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the right",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the right and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the right and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_2.jpg",
+          "source_episode_index": 378
+        },
+        "t4_cookief_taskcookief01_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the left",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the left and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the left and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_2.jpg",
+          "source_episode_index": 435
+        },
+        "t4_cookief_taskcookief01_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the left",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the left and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the left and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_3.jpg",
+          "source_episode_index": 493
+        },
+        "t4_cookief_taskcookief24_near_instantbeverages011_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the left",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the left and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the left and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_3.jpg",
+          "source_episode_index": 557
+        },
+        "t5_cookieg_taskcookieg02_near_baseline_other_drink056__v9": {
+          "object_phrase": "glass milk bottle on the left",
+          "prompts": {
+            "Firmly": "Firmly pick up the glass milk bottle on the left and put it into the basket.",
+            "Gently": "Gently pick up the glass milk bottle on the left and put it into the basket."
+          },
+          "visual_evidence": "Agentview frame 0 and 60% trajectory inspected; target identified by subsequent grasp.",
+          "evidence_sheet": "asset_review/ambiguous_3.jpg",
+          "source_episode_index": 588
+        }
+      }
+    },
+    {
+      "asset": "instantbeverages011",
+      "textures": [
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/c317934b69dd0ee29f3893230c9866edbff510feb8663df58098510accc6ccf1.png"
+      ],
+      "object_phrase": "light blue oat flakes box",
+      "visual_evidence": "light blue carton with oat flakes/porridge artwork and oat-flakes label; resolved USD texture inspected.",
+      "review_method": "Direct local texture inspection and paired Isaac replay verification; 2026-10-21",
+      "prompts": {
+        "Firmly": "Firmly pick up the light blue oat flakes box and put it into the basket.",
+        "Gently": "Gently pick up the light blue oat flakes box and put it into the basket."
+      }
+    },
+    {
+      "asset": "instantbeverages012",
+      "textures": [
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/92ff172575f023c50ae6134dfe4e2b3ce52dc5a1c69a71dea1b6b0c0084d05b7.png"
+      ],
+      "object_phrase": "dark blue oat flakes box",
+      "visual_evidence": "dark blue carton with oat flakes/porridge artwork and oat-flakes label; resolved USD texture inspected.",
+      "review_method": "Direct local texture inspection and paired Isaac replay verification; 2026-10-21",
+      "prompts": {
+        "Firmly": "Firmly pick up the dark blue oat flakes box and put it into the basket.",
+        "Gently": "Gently pick up the dark blue oat flakes box and put it into the basket."
+      }
+    },
+    {
+      "asset": "drink071",
+      "textures": [
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/280b357df643f6290139ef702984739db3ac3e79ec1b35428a265b7c7c9724ab.png"
+      ],
+      "object_phrase": "Sprite soda can",
+      "visual_evidence": "green Sprite-labelled beverage can; resolved texture and real paired replay inspected.",
+      "review_method": "Local asset texture inspection and paired Isaac replay verification; 2026-10-21",
+      "prompts": {
+        "Firmly": "Firmly pick up the Sprite soda can and put it into the basket.",
+        "Gently": "Gently pick up the Sprite soda can and put it into the basket."
+      }
+    },
+    {
+      "asset": "snack027",
+      "textures": [
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/cceaaed497cdbf490fa085d2ff672ca344cf42913c55312f237f1bbce39fa42a.png",
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/91008ec2a421c7b24ed9d7bdda5029dea694461ec7ad1d305204e80e3b5f8e8d.png"
+      ],
+      "object_phrase": "bread storage tin",
+      "visual_evidence": "Boulangerie-labelled lidded cylindrical bread storage tin with metal texture; mesh, texture and replay shape reviewed.",
+      "review_method": "Local texture and recorded replay shape review; name corrected 2026-10-22",
+      "prompts": {
+        "Firmly": "Firmly pick up the bread storage tin and put it into the basket.",
+        "Gently": "Gently pick up the bread storage tin and put it into the basket."
+      }
+    },
+    {
+      "asset": "snack020",
+      "textures": [
+        "/home/hkust/projects/Tabero_X-augmentation/tmp/migration/retail_pack/snapshot/tabero/material_safe_v6/resources/90c4111e87ded44877734570beeeed7c3f6097c0e4b4ca7de03e0ff30c547984.png"
+      ],
+      "object_phrase": "brownie baking mix box",
+      "visual_evidence": "brownie baking mix carton; resolved texture and real paired replay inspected.",
+      "review_method": "Local asset texture inspection and paired Isaac replay verification; 2026-10-21",
+      "prompts": {
+        "Firmly": "Firmly pick up the brownie baking mix box and put it into the basket.",
+        "Gently": "Gently pick up the brownie baking mix box and put it into the basket."
+      }
+    },
+    {
+      "asset": "ycb_025_mug",
+      "object_phrase": "mug",
+      "review_method": "Two distinct-source paired Isaac pilots with bilateral tactile and basket placement; /home/hkust/projects/Tabero_X-augmentation/tmp/more_objects_20261021_104729/pilot_work",
+      "prompts": {
+        "Firmly": "Firmly pick up the mug and put it into the basket.",
+        "Gently": "Gently pick up the mug and put it into the basket."
+      }
+    },
+    {
+      "asset": "ycb_013_apple",
+      "object_phrase": "apple",
+      "review_method": "Two distinct-source paired Isaac pilots with bilateral tactile and basket placement; /home/hkust/projects/Tabero_X-augmentation/tmp/more_objects_20261021_104729/pilot_work",
+      "prompts": {
+        "Firmly": "Firmly pick up the apple and put it into the basket.",
+        "Gently": "Gently pick up the apple and put it into the basket."
+      }
+    },
+    {
+      "asset": "ycb_021_bleach_cleanser",
+      "object_phrase": "cleanser bottle",
+      "review_method": "Two distinct-source paired Isaac pilots with bilateral tactile and basket placement; /home/hkust/projects/Tabero_X-augmentation/tmp/more_objects_20261021_104729/pilot_work",
+      "prompts": {
+        "Firmly": "Firmly pick up the cleanser bottle and put it into the basket.",
+        "Gently": "Gently pick up the cleanser bottle and put it into the basket."
+      }
+    },
+    {
+      "asset": "ycb_014_lemon",
+      "object_phrase": "lemon",
+      "review_method": "Two distinct-source paired Isaac pilots with bilateral tactile and basket placement; /home/hkust/projects/Tabero_X-augmentation/tmp/more_objects_20261021_104729/pilot_work",
+      "prompts": {
+        "Firmly": "Firmly pick up the lemon and put it into the basket.",
+        "Gently": "Gently pick up the lemon and put it into the basket."
+      }
+    },
+    {
+      "asset": "drink025",
+      "object_phrase": "yogurt drink bottle",
+      "review_method": "Two distinct-source paired Isaac pilots with bilateral tactile and basket placement; /home/hkust/projects/Tabero_X-augmentation/tmp/more_objects_20261021_104729/pilot_work",
+      "prompts": {
+        "Firmly": "Firmly pick up the yogurt drink bottle and put it into the basket.",
+        "Gently": "Gently pick up the yogurt drink bottle and put it into the basket."
+      }
+    }
+  ],
+  "mode_rule": "Original task IDs 0,2,4 -> Firmly; 1,3,5 -> Gently. Determine object from actual configured grasp_slot, never neighbours or asset ID prefix."
+}

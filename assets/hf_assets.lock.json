@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "repo_id": "xiangxin0923/Tabero_X-assets",
+  "repo_type": "dataset",
+  "revision": "b08187c759cb095bd05bbcb74070e7f75877a20d",
+  "source_git": {
+    "branch": "main",
+    "commit": "35df18e6cb5b710db23c55cfe43298016ada8d3d"
+  },
+  "manifest": "manifests/assets.sha256.json",
+  "total_size_bytes": 6181390097,
+  "paths": [
+    "benchmarks/datasets/realworld/USD",
+    "benchmarks/datasets/realworld/USD_aug",
+    "source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs",
+    "source/tac_manip/tac_manip/assets/data/Robots/xarm_umi",
+    "source/tac_manip/tac_manip/assets/data/Scenes/RealArmless"
+  ],
+  "mount_paths": {
+    "benchmarks/datasets/realworld/USD": "assets/USD",
+    "benchmarks/datasets/realworld/USD_aug": "assets/USD_aug"
+  },
+  "excluded_paths": [
+    "source/tac_manip/tac_manip/assets/data/Scenes/T505",
+    "source/tac_manip/tac_manip/assets/data/Scenes/RealArmless/real_armless_tabero.usda",
+    "source/tac_manip/tac_manip/assets/data/Scenes/RealArmless/visual"
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "task_suite_name": "gentle_grasp",
+  "total_tasks": 5,
+  "tasks": [
+    {
+      "task_id": 0,
+      "task_name": "gentle_grasp_default",
+      "language_instruction": "gentle grasp",
+      "problem_name": "realworld_tabletop_manipulation",
+      "bddl_file": "",
+      "obj_of_interest": [],
+      "targets": [],
+      "goals": [],
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_pose": [0.0, 0.0, 0.9]
+        }
+      },
+      "objects": {
+        "target_object_1": {
+          "type": "cup",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_region": "main_table_target_object_region_front"
+        }
+      },
+      "regions": {
+        "main_table_target_object_region_front": {
+          "pose_range": {
+            "x": [-0.02, 0.02],
+            "y": [0.12, 0.16],
+            "z": [0.948, 0.948],
+            "roll": [1.57, 1.57],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        }
+      },
+      "workspace_name": "table",
+      "workspace_full_size": [1.0, 1.2, 0.05],
+      "workspace_offset": [0.0, 0.0, 0.9],
+      "robot_base_pos": [-0.66, 0.0, 0.912],
+      "robot_base_ori": [1.0, 0.0, 0.0, 0.0],
+      "tactile_targets": ["target_object_1"]
+    },
+    {
+      "task_id": 1,
+      "task_name": "gentle_grasp_light_contact",
+      "language_instruction": "perform a gentle grasp with light contact",
+      "problem_name": "realworld_tabletop_manipulation",
+      "bddl_file": "",
+      "obj_of_interest": [],
+      "targets": [],
+      "goals": [],
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_pose": [0.0, 0.0, 0.9]
+        }
+      },
+      "objects": {
+        "target_object_1": {
+          "type": "yellow_cube_8cm",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_region": "main_table_target_object_region_center"
+        },
+        "target_object_2": {
+          "type": "basket",
+          "scale": [0.15, 0.15, 0.15],
+          "initial_region": "main_table_target_object_region_robot_right"
+        }
+      },
+      "regions": {
+        "main_table_target_object_region_center": {
+          "pose_range": {
+            "x": [-0.05, -0.05],
+            "y": [0.08, 0.08],
+            "z": [0.74, 0.74],
+            "roll": [0.0, 0.0],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        },
+        "main_table_target_object_region_robot_right": {
+          "pose_range": {
+            "x": [-0.06, 0.02],
+            "y": [-0.08, -0.14],
+            "z": [0.8, 0.8],
+            "roll": [0.0, 0.0],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        }
+      },
+      "workspace_name": "table",
+      "workspace_full_size": [1.0, 1.2, 0.05],
+      "workspace_offset": [0.0, 0.0, 0.9],
+      "robot_base_pos": [-0.66, 0.0, 0.912],
+      "robot_base_ori": [1.0, 0.0, 0.0, 0.0],
+      "tactile_targets": ["target_object_1"]
+    },
+    {
+      "task_id": 2,
+      "task_name": "gentle_grasp_stable_hold",
+      "language_instruction": "perform a gentle grasp and maintain a stable hold",
+      "problem_name": "realworld_tabletop_manipulation",
+      "bddl_file": "",
+      "obj_of_interest": [],
+      "targets": [],
+      "goals": [],
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_pose": [0.0, 0.0, 0.9]
+        }
+      },
+      "objects": {
+        "target_object_1": {
+          "type": "cream_cheese",
+          "scale": [0.008, 0.008, 0.008],
+          "initial_region": "main_table_target_object_region_right"
+        }
+      },
+      "regions": {
+        "main_table_target_object_region_right": {
+          "pose_range": {
+            "x": [0.06, 0.10],
+            "y": [0.08, 0.12],
+            "z": [0.9088808298110962, 0.9088808298110962],
+            "roll": [0.0, 0.0],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        }
+      },
+      "workspace_name": "table",
+      "workspace_full_size": [1.0, 1.2, 0.05],
+      "workspace_offset": [0.0, 0.0, 0.9],
+      "robot_base_pos": [-0.66, 0.0, 0.912],
+      "robot_base_ori": [1.0, 0.0, 0.0, 0.0],
+      "tactile_targets": ["target_object_1"]
+    },
+    {
+      "task_id": 3,
+      "task_name": "gentle_grasp_cuboid",
+      "language_instruction": "gentle grasp",
+      "problem_name": "realworld_tabletop_manipulation",
+      "bddl_file": "",
+      "obj_of_interest": [],
+      "targets": [],
+      "goals": [],
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_pose": [0.0, 0.0, 0.9]
+        }
+      },
+      "objects": {
+        "target_object_1": {
+          "type": "debug_cuboid",
+          "size": [0.055, 0.045, 0.25],
+          "mass": 0.08,
+          "color": [0.15, 0.45, 0.9],
+          "initial_region": "main_table_target_object_region_front_cuboid"
+        }
+      },
+      "regions": {
+        "main_table_target_object_region_front_cuboid": {
+          "pose_range": {
+            "x": [-0.05, -0.05],
+            "y": [0.0, 0.0],
+            "z": [0.769, 0.769],
+            "roll": [0.0, 0.0],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        }
+      },
+      "workspace_name": "table",
+      "workspace_full_size": [1.0, 1.2, 0.05],
+      "workspace_offset": [0.0, 0.0, 0.9],
+      "robot_base_pos": [-0.66, 0.0, 0.912],
+      "robot_base_ori": [1.0, 0.0, 0.0, 0.0],
+      "tactile_targets": ["target_object_1"]
+    },
+    {
+      "task_id": 4,
+      "task_name": "gentle_grasp_cylinder",
+      "language_instruction": "gentle grasp",
+      "problem_name": "realworld_tabletop_manipulation",
+      "bddl_file": "",
+      "obj_of_interest": [],
+      "targets": [],
+      "goals": [],
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [1.0, 1.0, 1.0],
+          "initial_pose": [0.0, 0.0, 0.9]
+        }
+      },
+      "objects": {
+        "target_object_1": {
+          "type": "debug_cylinder",
+          "radius": 0.032,
+          "height": 0.25,
+          "axis": "Z",
+          "mass": 0.08,
+          "color": [0.9, 0.36, 0.18],
+          "initial_region": "main_table_target_object_region_front_cylinder"
+        }
+      },
+      "regions": {
+        "main_table_target_object_region_front_cylinder": {
+          "pose_range": {
+            "x": [-0.05, -0.05],
+            "y": [0.0, 0.0],
+            "z": [0.769, 0.769],
+            "roll": [0.0, 0.0],
+            "pitch": [0.0, 0.0],
+            "yaw": [-3.141592653589793, -3.141592653589793]
+          },
+          "target": "main_table"
+        }
+      },
+      "workspace_name": "table",
+      "workspace_full_size": [1.0, 1.2, 0.05],
+      "workspace_offset": [0.0, 0.0, 0.9],
+      "robot_base_pos": [-0.66, 0.0, 0.912],
+      "robot_base_ori": [1.0, 0.0, 0.0, 0.0],
+      "tactile_targets": ["target_object_1"]
+    }
+  ]
+}

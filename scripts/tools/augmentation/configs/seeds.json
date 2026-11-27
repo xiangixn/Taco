@@ -1,0 +1,1046 @@
+{
+  "candidate_assets_prefilter": [
+    {
+      "asset": "snack048",
+      "original_bbox_mm": [
+        128.6,
+        87.0,
+        48.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "icecream003",
+      "original_bbox_mm": [
+        126.1,
+        146.2,
+        51.3
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "icecraem001",
+      "original_bbox_mm": [
+        115.8,
+        115.5,
+        59.9
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "snack023",
+      "original_bbox_mm": [
+        118.1,
+        43.0,
+        149.1
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "snack024",
+      "original_bbox_mm": [
+        95.4,
+        46.9,
+        128.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "snack012",
+      "original_bbox_mm": [
+        163.9,
+        35.0,
+        148.4
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "snack049",
+      "original_bbox_mm": [
+        127.8,
+        163.9,
+        63.9
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "instantbeverages011",
+      "original_bbox_mm": [
+        127.3,
+        61.3,
+        168.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "instantbeverages012",
+      "original_bbox_mm": [
+        127.3,
+        61.3,
+        168.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "cereal002",
+      "original_bbox_mm": [
+        118.2,
+        36.8,
+        205.4
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "snack020",
+      "original_bbox_mm": [
+        113.5,
+        50.0,
+        205.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "instantbeverages001",
+      "original_bbox_mm": [
+        154.3,
+        49.7,
+        220.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink003",
+      "original_bbox_mm": [
+        67.4,
+        67.4,
+        179.3
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink010",
+      "original_bbox_mm": [
+        48.4,
+        48.2,
+        160.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink011",
+      "original_bbox_mm": [
+        54.6,
+        54.6,
+        179.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink012",
+      "original_bbox_mm": [
+        63.7,
+        41.0,
+        106.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink013",
+      "original_bbox_mm": [
+        65.9,
+        52.1,
+        81.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink014",
+      "original_bbox_mm": [
+        65.9,
+        52.1,
+        81.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink015",
+      "original_bbox_mm": [
+        66.0,
+        52.0,
+        81.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink016",
+      "original_bbox_mm": [
+        56.5,
+        56.6,
+        148.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink017",
+      "original_bbox_mm": [
+        56.5,
+        56.6,
+        148.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink019",
+      "original_bbox_mm": [
+        61.6,
+        62.0,
+        228.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink020",
+      "original_bbox_mm": [
+        68.9,
+        69.0,
+        228.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink021",
+      "original_bbox_mm": [
+        64.7,
+        64.8,
+        227.7
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink022",
+      "original_bbox_mm": [
+        54.5,
+        37.2,
+        136.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink023",
+      "original_bbox_mm": [
+        51.8,
+        53.2,
+        127.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink024",
+      "original_bbox_mm": [
+        63.8,
+        40.6,
+        106.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink025",
+      "original_bbox_mm": [
+        50.1,
+        50.2,
+        154.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink026",
+      "original_bbox_mm": [
+        50.1,
+        50.1,
+        154.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink027",
+      "original_bbox_mm": [
+        50.1,
+        50.2,
+        154.8
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink028",
+      "original_bbox_mm": [
+        60.3,
+        66.4,
+        144.6
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink029",
+      "original_bbox_mm": [
+        56.0,
+        50.2,
+        113.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink030",
+      "original_bbox_mm": [
+        47.7,
+        47.7,
+        132.3
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink031",
+      "original_bbox_mm": [
+        47.7,
+        47.7,
+        132.3
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink032",
+      "original_bbox_mm": [
+        47.8,
+        47.8,
+        132.4
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink056",
+      "original_bbox_mm": [
+        83.8,
+        84.0,
+        215.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink059",
+      "original_bbox_mm": [
+        55.5,
+        55.5,
+        161.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink060",
+      "original_bbox_mm": [
+        55.4,
+        55.4,
+        161.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink061",
+      "original_bbox_mm": [
+        69.3,
+        65.3,
+        123.1
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink062",
+      "original_bbox_mm": [
+        66.4,
+        66.4,
+        126.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink063",
+      "original_bbox_mm": [
+        70.1,
+        70.2,
+        122.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink064",
+      "original_bbox_mm": [
+        70.1,
+        70.1,
+        122.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink065",
+      "original_bbox_mm": [
+        42.5,
+        42.6,
+        116.9
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink066",
+      "original_bbox_mm": [
+        62.2,
+        62.2,
+        117.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink075",
+      "original_bbox_mm": [
+        64.2,
+        64.2,
+        121.5
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": false,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink096",
+      "original_bbox_mm": [
+        65.5,
+        46.1,
+        107.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink097",
+      "original_bbox_mm": [
+        65.5,
+        46.1,
+        107.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    },
+    {
+      "asset": "drink098",
+      "original_bbox_mm": [
+        65.5,
+        46.1,
+        107.0
+      ],
+      "thumbnail_review_status": "Codex visually inspected expanded original asset contact sheets on 2026-10-13; category/shape/scale plausible as thumbnail prefilter",
+      "material_scene_visibility_status": "pending actual two-camera scene review; source thumbnails are not proof of render correctness",
+      "broad_slot_candidate": true,
+      "path_slot_candidate": true,
+      "placement_rule": "Start with native scale1. For path slot, broad-face-down support for boxes/bags; cans/bottles on less interfering side normally upright. Original region, support and full swept path must permit the placement."
+    }
+  ],
+  "seed_baselines": [
+    {
+      "task_id": 0,
+      "interactive_asset": "drink056",
+      "interactive_scale": 0.6092,
+      "grasp_slot": "target_object_1",
+      "source_episode": "milkf_taskmilkf02",
+      "source_demo": "pick_and_place_task0_milkf_taskmilkf2_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 0,
+      "interactive_asset": "drink056",
+      "interactive_scale": 0.6092,
+      "grasp_slot": "target_object_1",
+      "source_episode": "milkf_taskmilkf03",
+      "source_demo": "pick_and_place_task0_milkf_taskmilkf3_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 1,
+      "interactive_asset": "drink056",
+      "interactive_scale": 0.6092,
+      "grasp_slot": "target_object_1",
+      "source_episode": "milkg_taskmilkg03",
+      "source_demo": "pick_and_place_task1_milkg_taskmilkg3_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 1,
+      "interactive_asset": "drink056",
+      "interactive_scale": 0.6092,
+      "grasp_slot": "target_object_1",
+      "source_episode": "milkg_taskmilkg04",
+      "source_demo": "pick_and_place_task1_milkg_taskmilkg4_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 4,
+      "interactive_asset": "drink056",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_3",
+      "source_episode": "cookief_taskcookief01",
+      "source_demo": "pick_and_place_task4_cookief_taskcookief1_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 4,
+      "interactive_asset": "drink056",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_3",
+      "source_episode": "cookief_taskcookief24",
+      "source_demo": "pick_and_place_task4_cookief_taskcookief24_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 5,
+      "interactive_asset": "drink056",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_3",
+      "source_episode": "cookieg_taskcookieg02",
+      "source_demo": "pick_and_place_task5_cookieg_taskcookieg2_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 5,
+      "interactive_asset": "drink056",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_3",
+      "source_episode": "cookieg_taskcookieg27",
+      "source_demo": "pick_and_place_task5_cookieg_taskcookieg27_eef_demo.hdf5",
+      "force_level": "crush"
+    },
+    {
+      "task_id": 2,
+      "interactive_asset": "snack048",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_2",
+      "source_episode": "colof_taskcolof10",
+      "source_demo": "pick_and_place_task2_colof_taskcolof10_eef_demo.hdf5",
+      "force_level": "crush",
+      "preserve_native_frame": true,
+      "collision": "convexHull",
+      "scene_geometry": {
+        "objects": {
+          "target_object_1": {
+            "type": "vitasoy",
+            "scale": [
+              0.07,
+              0.056,
+              0.056
+            ],
+            "initial_region": "main_table_target_object_region_vitasoy"
+          },
+          "target_object_2": {
+            "type": "snack048",
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "initial_region": "main_table_target_object_region_coca_cola"
+          },
+          "target_object_3": {
+            "type": "cookie",
+            "scale": [
+              0.07,
+              0.0822,
+              0.07
+            ],
+            "initial_region": "main_table_target_object_region_cookie"
+          },
+          "target_object_4": {
+            "type": "basket",
+            "scale": [
+              0.16,
+              0.16,
+              0.115
+            ],
+            "initial_region": "main_table_target_object_region_basket"
+          }
+        },
+        "regions": {
+          "main_table_target_object_region_vitasoy": {
+            "pose_range": {
+              "x": [
+                -0.033,
+                -0.033
+              ],
+              "y": [
+                0.156,
+                0.156
+              ],
+              "z": [
+                0.765,
+                0.765
+              ],
+              "roll": [
+                0.0,
+                0.0
+              ],
+              "pitch": [
+                -1.5707963267948966,
+                -1.5707963267948966
+              ],
+              "yaw": [
+                -1.1,
+                -1.1
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_coca_cola": {
+            "pose_range": {
+              "x": [
+                0.017399997287080624,
+                0.017399997287080624
+              ],
+              "y": [
+                -0.05579999928348116,
+                -0.05579999928348116
+              ],
+              "z": [
+                0.7714999987483024,
+                0.7714999987483024
+              ],
+              "roll": [
+                -1.5707963267948966,
+                -1.5707963267948966
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.141592653589793,
+                -3.141592653589793
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_cookie": {
+            "pose_range": {
+              "x": [
+                0.092,
+                0.092
+              ],
+              "y": [
+                0.035,
+                0.035
+              ],
+              "z": [
+                0.791,
+                0.791
+              ],
+              "roll": [
+                1.5707963267948966,
+                1.5707963267948966
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.541592653589793,
+                -3.541592653589793
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_basket": {
+            "pose_range": {
+              "x": [
+                0.05,
+                0.05
+              ],
+              "y": [
+                -0.255,
+                -0.255
+              ],
+              "z": [
+                0.761,
+                0.761
+              ],
+              "roll": [
+                0.0,
+                0.0
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.141592653589793,
+                -3.141592653589793
+              ]
+            },
+            "target": "main_table"
+          }
+        }
+      }
+    },
+    {
+      "task_id": 3,
+      "interactive_asset": "icecream002",
+      "interactive_scale": 1.0,
+      "grasp_slot": "target_object_2",
+      "source_episode": "colog_taskcolog14",
+      "source_demo": "pick_and_place_task3_colog_taskcolog14_eef_demo.hdf5",
+      "force_level": "crush",
+      "preserve_native_frame": true,
+      "collision": null,
+      "scene_geometry": {
+        "objects": {
+          "target_object_1": {
+            "type": "vitasoy",
+            "scale": [
+              0.07,
+              0.056,
+              0.056
+            ],
+            "initial_region": "main_table_target_object_region_vitasoy"
+          },
+          "target_object_2": {
+            "type": "icecream002",
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "initial_region": "main_table_target_object_region_coca_cola"
+          },
+          "target_object_3": {
+            "type": "cookie",
+            "scale": [
+              0.07,
+              0.0822,
+              0.07
+            ],
+            "initial_region": "main_table_target_object_region_cookie"
+          },
+          "target_object_4": {
+            "type": "basket",
+            "scale": [
+              0.16,
+              0.16,
+              0.115
+            ],
+            "initial_region": "main_table_target_object_region_basket"
+          }
+        },
+        "regions": {
+          "main_table_target_object_region_vitasoy": {
+            "pose_range": {
+              "x": [
+                -0.033,
+                -0.033
+              ],
+              "y": [
+                0.156,
+                0.156
+              ],
+              "z": [
+                0.765,
+                0.765
+              ],
+              "roll": [
+                0.0,
+                0.0
+              ],
+              "pitch": [
+                -1.5707963267948966,
+                -1.5707963267948966
+              ],
+              "yaw": [
+                -1.1,
+                -1.1
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_coca_cola": {
+            "pose_range": {
+              "x": [
+                0.01540000236034393,
+                0.01540000236034393
+              ],
+              "y": [
+                -0.04824999898672104,
+                -0.04824999898672104
+              ],
+              "z": [
+                0.7796000010073185,
+                0.7796000010073185
+              ],
+              "roll": [
+                -1.5707963267948966,
+                -1.5707963267948966
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.141592653589793,
+                -3.141592653589793
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_cookie": {
+            "pose_range": {
+              "x": [
+                0.092,
+                0.092
+              ],
+              "y": [
+                0.035,
+                0.035
+              ],
+              "z": [
+                0.791,
+                0.791
+              ],
+              "roll": [
+                1.5707963267948966,
+                1.5707963267948966
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.541592653589793,
+                -3.541592653589793
+              ]
+            },
+            "target": "main_table"
+          },
+          "main_table_target_object_region_basket": {
+            "pose_range": {
+              "x": [
+                0.05,
+                0.05
+              ],
+              "y": [
+                -0.255,
+                -0.255
+              ],
+              "z": [
+                0.761,
+                0.761
+              ],
+              "roll": [
+                0.0,
+                0.0
+              ],
+              "pitch": [
+                0.0,
+                0.0
+              ],
+              "yaw": [
+                -3.141592653589793,
+                -3.141592653589793
+              ]
+            },
+            "target": "main_table"
+          }
+        }
+      }
+    }
+  ],
+  "note": "Thumbnail prefilter and user-approved v8 seeds. Combinations require new replay and review; source_demo resolves under --demo-root.",
+  "provenance": {
+    "upstream_pr": 2,
+    "upstream_commit": "f96c5f44d60d4be16a1ed4169564d9d4321b2571",
+    "scope": "Historical geometry seeds only; all cases require new replay against current main goals. No historical approval is carried over."
+  }
+}

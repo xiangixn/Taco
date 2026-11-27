@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taxim 压痕关系可视化 - TacManip XENSE</title>
+  <style>
+    :root {
+      --bg: #10151c;
+      --panel: #17202a;
+      --panel-2: #1e2a36;
+      --ink: #e7edf4;
+      --muted: #9aaabd;
+      --line: #35485d;
+      --gel: #6fd3c2;
+      --gel-soft: rgba(111, 211, 194, 0.22);
+      --case: #8796a8;
+      --camera: #f6c36a;
+      --object: #e06f5f;
+      --range: #8fb4ff;
+      --warn: #ffb86c;
+      --ok: #78d178;
+      --code: #0c1117;
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(111, 211, 194, 0.12), transparent 32rem),
+        radial-gradient(circle at 82% 8%, rgba(246, 195, 106, 0.10), transparent 28rem),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    main {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 3.6vw, 54px);
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+    }
+
+    h2, h3 {
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .source {
+      align-self: stretch;
+      display: grid;
+      place-content: center;
+      padding: 14px 18px;
+      border: 1px solid var(--line);
+      background: rgba(23, 32, 42, 0.82);
+      border-radius: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+      max-width: 380px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(360px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: rgba(23, 32, 42, 0.88);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .stage {
+      padding: 20px;
+    }
+
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .side-tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--code);
+    }
+
+    .side-tabs button {
+      color: var(--muted);
+      border: 0;
+      background: transparent;
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .side-tabs button.active {
+      color: #111821;
+      background: var(--gel);
+      font-weight: 700;
+    }
+
+    .diagram-wrap {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(255,255,255,0.025) 1px, transparent 1px),
+        #0d131a;
+      background-size: 36px 36px;
+      overflow: hidden;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 14px 0 0;
+    }
+
+    .metric {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(12, 17, 23, 0.72);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 24px;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .controls {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .control-group {
+      padding: 14px;
+      border: 1px solid var(--line);
+      background: rgba(12, 17, 23, 0.50);
+      border-radius: 18px;
+    }
+
+    .control-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .control-title label {
+      font-weight: 700;
+    }
+
+    .control-title output {
+      color: var(--gel);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gel);
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .formula {
+      padding: 18px;
+      border-top: 1px solid var(--line);
+      background: rgba(12, 17, 23, 0.58);
+    }
+
+    .formula code {
+      display: block;
+      white-space: pre-wrap;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--code);
+      border: 1px solid var(--line);
+      color: #dce7f3;
+      line-height: 1.7;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .detail {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(23, 32, 42, 0.82);
+    }
+
+    .detail h3 {
+      margin-bottom: 12px;
+      font-size: 16px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: minmax(130px, auto) 1fr;
+      gap: 8px 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .kv b {
+      color: var(--ink);
+      font-weight: 650;
+      text-align: right;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: var(--muted);
+      background: rgba(12,17,23,0.55);
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gel);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .svg-label {
+      fill: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .svg-small {
+      fill: var(--muted);
+      font-size: 11px;
+    }
+
+    .tick {
+      stroke: var(--muted);
+      stroke-width: 1;
+      opacity: 0.65;
+    }
+
+    .dim-line {
+      stroke: var(--muted);
+      stroke-width: 1.4;
+      stroke-dasharray: 4 4;
+      fill: none;
+    }
+
+    .solid-line {
+      stroke: var(--ink);
+      stroke-width: 1.4;
+      fill: none;
+    }
+
+    .nearfar-line {
+      stroke: var(--range);
+      stroke-width: 2.4;
+      stroke-dasharray: 7 5;
+      fill: none;
+    }
+
+    .svg-nearfar {
+      fill: var(--range);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    @media (max-width: 1040px) {
+      header,
+      .grid,
+      .details {
+        grid-template-columns: 1fr;
+      }
+
+      .source {
+        max-width: none;
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: min(100vw - 20px, 1440px);
+        padding-top: 16px;
+      }
+
+      .metrics,
+      .two {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="badge"><span class="dot"></span> TacManip / XENSE / taxim_fots 真实默认参数</p>
+        <h1>Taxim 压痕关系可视化</h1>
+        <p>把深度相机读数、凝胶厚度、裁剪范围和 Taxim 标量压痕公式放在同一个剖面里。拖动参数时，公式、接触区、相机视锥和有效范围会同步变化。</p>
+      </div>
+      <div class="source">
+        参数来源：<br>
+        <code>assets/sensors/xense/*.py</code><br>
+        <code>core/sensors/tacex/xense_sensor.py</code><br>
+        <code>docs/tactile.md</code><br>
+        SI 源值：left clip <code>(0.0291, 0.0310)</code>，right clip <code>(0.0291, 0.0310)</code>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="panel stage">
+        <div class="stage-head">
+          <div>
+            <h2>以 gelpad 中心为原点的竖直剖面</h2>
+            <p>横轴是相机拍摄方向上的相对坐标，<code>x=0</code> 是 gelpad 中心；左传感器：相机在左，向右拍；右传感器：相机在右，向左拍。</p>
+          </div>
+          <div class="side-tabs" role="tablist" aria-label="选择左右 XENSE 传感器">
+            <button id="leftTab" class="active" type="button">左 XENSE</button>
+            <button id="rightTab" type="button">右 XENSE</button>
+          </div>
+        </div>
+
+        <div class="diagram-wrap">
+          <svg id="diagram" viewBox="0 0 980 620" role="img" aria-label="Taxim indentation geometry diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aaabd"></path>
+              </marker>
+              <linearGradient id="gelGrad" x1="0" x2="1">
+                <stop offset="0" stop-color="#6fd3c2" stop-opacity="0.95"></stop>
+                <stop offset="1" stop-color="#6fd3c2" stop-opacity="0.38"></stop>
+              </linearGradient>
+            </defs>
+
+            <rect x="0" y="0" width="980" height="620" fill="transparent"></rect>
+
+            <g id="depthAxis"></g>
+            <g id="cameraGroup"></g>
+            <g id="frustumGroup"></g>
+            <g id="sensorGroup"></g>
+            <g id="objectGroup"></g>
+            <g id="annotationGroup"></g>
+          </svg>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <strong id="indentMetric">0.00 mm</strong>
+            <span>Taxim indentation_depth</span>
+          </div>
+          <div class="metric">
+            <strong id="distMetric">2.00 mm</strong>
+            <span>dist = max(0, d_min - d_ref)</span>
+          </div>
+          <div class="metric">
+            <strong id="clipMetric">1.90 mm</strong>
+            <span>深度相机裁剪厚度</span>
+          </div>
+          <div class="metric">
+            <strong id="viewMetric">圆球</strong>
+            <span>球心沿相机光轴运动</span>
+          </div>
+        </div>
+      </article>
+
+      <aside class="panel">
+        <div class="controls">
+          <div class="control-group">
+            <div class="control-title">
+              <label for="sphereCenter">球心深度</label>
+              <output id="sphereCenterOut"></output>
+            </div>
+            <input id="sphereCenter" type="range" min="26.0" max="35.0" step="0.01" value="32.45">
+            <p class="note">圆球半径固定为 <code>2.35 mm</code>，所以 <code>d_min = 球心深度 - 半径</code>。</p>
+          </div>
+
+          <div class="two">
+            <div class="control-group">
+              <div class="control-title">
+                <label for="dRef">d_ref</label>
+                <output id="dRefOut"></output>
+              </div>
+              <input id="dRef" type="range" min="26.0" max="29.0" step="0.01" value="28.1">
+            </div>
+            <div class="control-group">
+              <div class="control-title">
+                <label for="gelH">接触面厚度</label>
+                <output id="gelHOut"></output>
+              </div>
+              <input id="gelH" type="range" min="0.5" max="5.0" step="0.01" value="2.0">
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="control-group">
+              <div class="control-title">
+                <label for="nearClip">深度 near</label>
+                <output id="nearClipOut"></output>
+              </div>
+              <input id="nearClip" type="range" min="25.0" max="30.0" step="0.01" value="29.1">
+            </div>
+            <div class="control-group">
+              <div class="control-title">
+                <label for="farClip">深度 far</label>
+                <output id="farClipOut"></output>
+              </div>
+              <input id="farClip" type="range" min="29.0" max="34.0" step="0.01" value="31.0">
+            </div>
+          </div>
+
+        </div>
+
+        <div class="formula">
+          <h2>代码里的标量关系</h2>
+          <p class="note">单位换算与 `TaximSimulator.compute_indentation_depth()` 保持一致。</p>
+          <code id="formulaCode"></code>
+        </div>
+      </aside>
+    </section>
+
+    <section class="details">
+      <article class="detail">
+        <h3>接触面与有效范围</h3>
+        <div class="kv">
+          <span>gelpad_dimensions</span><b id="gelDims">17.5 x 29.3 x 2.0 mm</b>
+          <span>接触面有效面积</span><b id="contactArea">512.75 mm²</b>
+          <span>压痕有效范围</span><b id="indentRange">0 - 2.00 mm</b>
+          <span>配置备注</span><b id="caseMeta">case_dimensions 仅为配置元数据</b>
+        </div>
+      </article>
+
+      <article class="detail">
+        <h3>相机位置与深度范围</h3>
+        <div class="kv">
+          <span>offset_pos</span><b id="offsetPos">(0, -14, +30) mm</b>
+          <span>offset_rot</span><b id="offsetRot">RPY (180, 0, 0) deg</b>
+          <span>focal / focus</span><b>40.0 / 400.0</b>
+          <span>clipping_range</span><b id="clipRange">(29.1, 31.0) mm</b>
+        </div>
+      </article>
+
+      <article class="detail">
+        <h3>FOTS / marker 有效参数</h3>
+        <div class="kv">
+          <span>marker grid</span><b id="markerGrid">11 x 20 = 220</b>
+          <span>marker spacing</span><b id="markerSpacing">dx 32.8 px, dy 31.75 px</b>
+          <span>mm_to_pixel</span><b>19.58 px/mm</b>
+          <span>lambda 半径</span><b>2.95 / 3.81 / 2.62 mm</b>
+        </div>
+      </article>
+    </section>
+
+    <section class="detail" style="margin-top:18px;">
+      <h3>读图方式</h3>
+      <p>橙色相机发出深度视锥，蓝色高亮线分别是 depth camera 的 near / far 边界，青色竖条是以中心为原点的 XENSE gelpad。红色圆球假设球心始终在相机光轴上运动；`d_min` 是球面朝向相机一侧的最近点深度。`case_dimensions` 在工程配置里存在，但这里只作为尺寸元数据说明，不画作压痕剖面层。</p>
+      <div class="legend">
+        <span class="badge"><span class="dot" style="background:var(--gel)"></span>接触面 / gelpad</span>
+        <span class="badge"><span class="dot" style="background:var(--camera)"></span>depth camera</span>
+        <span class="badge"><span class="dot" style="background:var(--range)"></span>near / far</span>
+        <span class="badge"><span class="dot" style="background:var(--object)"></span>光轴圆球</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SENSOR_DEFAULTS = {
+      left: {
+        label: "左 XENSE",
+        shootsToward: 1,
+        orientationText: "左传感器：相机在左，向右拍",
+        sphereCenterDepth: 32.45,
+        dRef: 28.1,
+        gelH: 2.0,
+        nearClip: 29.1,
+        farClip: 31.0,
+        offsetPos: [0.0, -14.0, 30.0],
+        offsetRot: "RPY (180, 0, 0) deg",
+        marker: { cols: 11, rows: 20, x0: 29.8, y0: 50.0, dx: 32.8, dy: 31.75 }
+      },
+      right: {
+        label: "右 XENSE",
+        shootsToward: -1,
+        orientationText: "右传感器：相机在右，向左拍",
+        sphereCenterDepth: 32.45,
+        dRef: 28.1,
+        gelH: 2.0,
+        nearClip: 29.1,
+        farClip: 31.0,
+        offsetPos: [0.0, -14.0, -30.0],
+        offsetRot: "RPY (0, 0, 0) deg",
+        marker: { cols: 11, rows: 20, x0: 31.95, y0: 56.0, dx: 33.7, dy: 31.45 }
+      }
+    };
+
+    const BASE = {
+      caseW: 17.5,
+      caseL: 29.3,
+      caseDimensionsMeta: "17.5 x 29.3 x 2.0 mm",
+      sphereRadius: 2.35,
+      tactileImgRes: [400, 700],
+      gelpad_to_camera_min_distance: "left=0.0281m, right=0.0281m"
+    };
+
+    const els = {
+      leftTab: document.getElementById("leftTab"),
+      rightTab: document.getElementById("rightTab"),
+      sphereCenter: document.getElementById("sphereCenter"),
+      dRef: document.getElementById("dRef"),
+      gelH: document.getElementById("gelH"),
+      nearClip: document.getElementById("nearClip"),
+      farClip: document.getElementById("farClip"),
+      sphereCenterOut: document.getElementById("sphereCenterOut"),
+      dRefOut: document.getElementById("dRefOut"),
+      gelHOut: document.getElementById("gelHOut"),
+      nearClipOut: document.getElementById("nearClipOut"),
+      farClipOut: document.getElementById("farClipOut"),
+      indentMetric: document.getElementById("indentMetric"),
+      distMetric: document.getElementById("distMetric"),
+      clipMetric: document.getElementById("clipMetric"),
+      viewMetric: document.getElementById("viewMetric"),
+      formulaCode: document.getElementById("formulaCode"),
+      caseMeta: document.getElementById("caseMeta"),
+      gelDims: document.getElementById("gelDims"),
+      contactArea: document.getElementById("contactArea"),
+      indentRange: document.getElementById("indentRange"),
+      offsetPos: document.getElementById("offsetPos"),
+      offsetRot: document.getElementById("offsetRot"),
+      clipRange: document.getElementById("clipRange"),
+      markerGrid: document.getElementById("markerGrid"),
+      markerSpacing: document.getElementById("markerSpacing"),
+      depthAxis: document.getElementById("depthAxis"),
+      cameraGroup: document.getElementById("cameraGroup"),
+      frustumGroup: document.getElementById("frustumGroup"),
+      sensorGroup: document.getElementById("sensorGroup"),
+      objectGroup: document.getElementById("objectGroup"),
+      annotationGroup: document.getElementById("annotationGroup")
+    };
+
+    let currentSide = "left";
+
+    function num(id) {
+      return Number(els[id].value);
+    }
+
+    function fmt(value, digits = 2) {
+      return Number(value).toFixed(digits);
+    }
+
+    function computeIndentation(params) {
+      const distRaw = params.dMin - params.dRef;
+      const dist = Math.max(0, distRaw);
+      const indent = dist <= params.gelH ? (params.gelH - dist) : 0;
+      const shiftedMin = -indent;
+      return { distRaw, dist, indent, shiftedMin };
+    }
+
+    function setSide(side) {
+      currentSide = side;
+      const cfg = SENSOR_DEFAULTS[side];
+      els.leftTab.classList.toggle("active", side === "left");
+      els.rightTab.classList.toggle("active", side === "right");
+      els.dRef.value = cfg.dRef;
+      els.gelH.value = cfg.gelH;
+      els.nearClip.value = cfg.nearClip;
+      els.farClip.value = cfg.farClip;
+      els.sphereCenter.value = cfg.sphereCenterDepth;
+      update();
+    }
+
+    function line(x1, y1, x2, y2, cls, marker = false) {
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}" ${marker ? 'marker-start="url(#arrow)" marker-end="url(#arrow)"' : ""}></line>`;
+    }
+
+    function text(x, y, content, cls = "svg-label", anchor = "start") {
+      return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${content}</text>`;
+    }
+
+    function rect(x, y, w, h, fill, stroke = "none", extra = "") {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" ${extra}></rect>`;
+    }
+
+    const GELPAD_ORIGIN_VIEW = {
+      x: 490,
+      y: 306,
+      mmToPx: 11.6,
+      sensorLengthPx: 360
+    };
+
+    function mapRelativeX(mm) {
+      return GELPAD_ORIGIN_VIEW.x + mm * GELPAD_ORIGIN_VIEW.mmToPx;
+    }
+
+    function renderDiagram(params, calc) {
+      const side = SENSOR_DEFAULTS[currentSide];
+      const dir = side.shootsToward;
+      const cameraRelX = dir === 1 ? -Math.abs(side.offsetPos[2]) : Math.abs(side.offsetPos[2]);
+      const cameraX = mapRelativeX(cameraRelX);
+      const dRefX = mapRelativeX(cameraRelX + dir * params.dRef);
+      const dMinX = mapRelativeX(cameraRelX + dir * params.dMin);
+      const sphereCenterX = mapRelativeX(cameraRelX + dir * params.sphereCenterDepth);
+      const sphereRadiusPx = BASE.sphereRadius * GELPAD_ORIGIN_VIEW.mmToPx;
+      const nearX = mapRelativeX(cameraRelX + dir * params.nearClip);
+      const farX = mapRelativeX(cameraRelX + dir * params.farClip);
+      const gelFrontRel = -dir * params.gelH / 2;
+      const gelBackRel = dir * params.gelH / 2;
+      const gelX1 = mapRelativeX(Math.min(gelFrontRel, gelBackRel));
+      const gelX2 = mapRelativeX(Math.max(gelFrontRel, gelBackRel));
+      const yTop = GELPAD_ORIGIN_VIEW.y - GELPAD_ORIGIN_VIEW.sensorLengthPx / 2;
+      const yBottom = GELPAD_ORIGIN_VIEW.y + GELPAD_ORIGIN_VIEW.sensorLengthPx / 2;
+      const yMid = GELPAD_ORIGIN_VIEW.y;
+      const ticks = [];
+      for (let mm = -36; mm <= 36; mm += 6) {
+        const x = mapRelativeX(mm);
+        ticks.push(line(x, 74, x, 548, "tick"));
+        ticks.push(text(x, 570, `${mm}`, "svg-small", "middle"));
+      }
+      ticks.push(line(72, 548, 908, 548, "solid-line", true));
+      ticks.push(text(490, 596, "相对 gelpad 中心坐标 x (mm)", "svg-label", "middle"));
+      ticks.push(line(mapRelativeX(0), 58, mapRelativeX(0), 548, "dim-line"));
+      ticks.push(text(mapRelativeX(0) + 10, 92, "gelpad 中心 / x=0", "svg-label"));
+      els.depthAxis.innerHTML = ticks.join("");
+
+      const cameraPath = dir === 1
+        ? `M ${cameraX - 46} ${yMid - 34} L ${cameraX + 18} ${yMid} L ${cameraX - 46} ${yMid + 34} Z`
+        : `M ${cameraX + 46} ${yMid - 34} L ${cameraX - 18} ${yMid} L ${cameraX + 46} ${yMid + 34} Z`;
+      els.cameraGroup.innerHTML = `
+        <path d="${cameraPath}" fill="var(--camera)" opacity="0.95"></path>
+        <circle cx="${cameraX}" cy="${yMid}" r="9" fill="#10151c" stroke="var(--camera)" stroke-width="3"></circle>
+        ${text(cameraX, yMid + 62, `camera z=${side.offsetPos[2]} mm`, "svg-label", "middle")}
+        ${text(cameraX, yMid + 82, side.orientationText, "svg-small", "middle")}
+      `;
+
+      els.frustumGroup.innerHTML = `
+        <path d="M ${cameraX} ${yMid - 12} L ${farX} ${yTop + 32} L ${farX} ${yBottom - 32} L ${cameraX} ${yMid + 12} Z" fill="rgba(143,180,255,0.08)" stroke="rgba(143,180,255,0.45)" stroke-width="1.5"></path>
+        ${line(nearX, yTop - 4, nearX, yBottom + 4, "nearfar-line")}
+        ${line(farX, yTop - 4, farX, yBottom + 4, "nearfar-line")}
+        ${text(nearX, yBottom + 24, `near ${fmt(params.nearClip)} mm`, "svg-nearfar", "middle")}
+        ${text(farX, yBottom + 44, `far ${fmt(params.farClip)} mm`, "svg-nearfar", "middle")}
+      `;
+
+      els.sensorGroup.innerHTML = `
+        ${rect(gelX1, yTop, Math.max(8, gelX2 - gelX1), yBottom - yTop, "url(#gelGrad)", "rgba(111,211,194,0.95)")}
+        ${line(gelX1, yTop - 18, gelX2, yTop - 18, "dim-line", true)}
+        ${text((gelX1 + gelX2) / 2, yTop - 28, `gelpad 厚 ${fmt(params.gelH)} mm`, "svg-label", "middle")}
+      `;
+
+      els.objectGroup.innerHTML = `
+        <circle cx="${sphereCenterX}" cy="${yMid}" r="${sphereRadiusPx}" fill="rgba(224,111,95,0.58)" stroke="var(--object)" stroke-width="2.5"></circle>
+        <circle cx="${dMinX}" cy="${yMid}" r="5" fill="var(--object)"></circle>
+        ${line(cameraX, yMid + 48, sphereCenterX, yMid + 48, "solid-line", true)}
+        ${text((cameraX + sphereCenterX) / 2, yMid + 68, `球心深度 ${fmt(params.sphereCenterDepth)} mm`, "svg-label", "middle")}
+        ${text(dMinX + dir * 12, yMid - sphereRadiusPx - 10, `d_min ${fmt(params.dMin)} mm`, "svg-label", dir === 1 ? "start" : "end")}
+      `;
+
+      els.annotationGroup.innerHTML = `
+        ${line(cameraX, yMid - 136, dRefX, yMid - 136, "dim-line", true)}
+        ${text((cameraX + dRefX) / 2, yMid - 150, `d_ref ${fmt(params.dRef)} mm`, "svg-label", "middle")}
+        <rect x="286" y="34" width="408" height="38" rx="19" fill="rgba(12,17,23,0.86)" stroke="var(--line)"></rect>
+        <circle cx="310" cy="53" r="6" fill="${calc.indent > 0 ? "var(--ok)" : "var(--warn)"}"></circle>
+        ${text(328, 58, `圆球：d_min = 球心深度 - ${fmt(BASE.sphereRadius)} mm`, "svg-label")}
+      `;
+    }
+
+    function update() {
+      if (num("farClip") <= num("nearClip")) {
+        els.farClip.value = String(num("nearClip") + 0.1);
+      }
+
+      const params = {
+        sphereCenterDepth: num("sphereCenter"),
+        dMin: num("sphereCenter") - BASE.sphereRadius,
+        dRef: num("dRef"),
+        gelH: num("gelH"),
+        nearClip: num("nearClip"),
+        farClip: num("farClip")
+      };
+      const calc = computeIndentation(params);
+      const side = SENSOR_DEFAULTS[currentSide];
+      const clipWidth = params.farClip - params.nearClip;
+
+      els.sphereCenterOut.value = `${fmt(params.sphereCenterDepth)} mm`;
+      els.dRefOut.value = `${fmt(params.dRef)} mm`;
+      els.gelHOut.value = `${fmt(params.gelH)} mm`;
+      els.nearClipOut.value = `${fmt(params.nearClip)} mm`;
+      els.farClipOut.value = `${fmt(params.farClip)} mm`;
+
+      els.indentMetric.textContent = `${fmt(calc.indent)} mm`;
+      els.distMetric.textContent = `${fmt(calc.dist)} mm`;
+      els.clipMetric.textContent = `${fmt(clipWidth)} mm`;
+      els.viewMetric.textContent = "圆球";
+
+      els.caseMeta.textContent = `${BASE.caseDimensionsMeta}；不参与此压痕剖面`;
+      els.gelDims.textContent = `${BASE.caseW} x ${BASE.caseL} x ${fmt(params.gelH)} mm`;
+      els.contactArea.textContent = `${fmt(BASE.caseW * BASE.caseL)} mm²`;
+      els.indentRange.textContent = `0 - ${fmt(params.gelH)} mm`;
+      els.offsetPos.textContent = `(${side.offsetPos.join(", ")}) mm`;
+      els.offsetRot.textContent = side.offsetRot;
+      els.clipRange.textContent = `(${fmt(params.nearClip)}, ${fmt(params.farClip)}) mm`;
+      els.markerGrid.textContent = `${side.marker.cols} x ${side.marker.rows} = ${side.marker.cols * side.marker.rows}`;
+      els.markerSpacing.textContent = `dx ${side.marker.dx} px, dy ${side.marker.dy} px`;
+
+      els.formulaCode.textContent = [
+        `H_mm(u,v) = 1000 * D_m(u,v)`,
+        `sphere_center = ${fmt(params.sphereCenterDepth)} mm, sphere_radius = ${fmt(BASE.sphereRadius)} mm`,
+        `d_min = sphere_center - sphere_radius = ${fmt(params.dMin / 1000, 5)} m`,
+        `d_ref = gelpad_to_camera_min_distance = ${fmt(params.dRef / 1000, 5)} m`,
+        `dist_raw = d_min - d_ref = ${fmt(calc.distRaw / 1000, 5)} m`,
+        `dist = max(0, dist_raw) = ${fmt(calc.dist / 1000, 5)} m`,
+        `indent_mm = dist <= gel_h ? (gel_h - dist) * 1000 : 0`,
+        `indent_mm = ${fmt(calc.indent)} mm`,
+        `H'_mm = H_mm - min(H_mm) - indent_mm`,
+        `min(H'_mm) = ${fmt(calc.shiftedMin)} mm`
+      ].join("\\n");
+
+      renderDiagram(params, calc);
+    }
+
+    els.leftTab.addEventListener("click", () => setSide("left"));
+    els.rightTab.addEventListener("click", () => setSide("right"));
+    ["sphereCenter", "dRef", "gelH", "nearClip", "farClip"].forEach((id) => {
+      els[id].addEventListener("input", update);
+    });
+
+    update();
+  </script>
+</body>
+</html>
