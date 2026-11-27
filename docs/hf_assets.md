@@ -1,7 +1,7 @@
 # Hugging Face 运行时资产
 
 Taco 的大型运行时资产托管在 Hugging Face。
-[Tabero_X-assets 数据集](https://huggingface.co/datasets/xiangxin0923/Tabero_X-assets)
+[Taco-assets 数据集](https://huggingface.co/datasets/xiangxin0923/Taco-assets)
 
 部署脚本读取 `assets/hf_assets.lock.json`，只下载其中固定的 Hugging Face revision，并用 manifest 校验文件大小和 SHA-256。验证通过后，脚本会在仓库的运行时资产路径创建软链接。
 

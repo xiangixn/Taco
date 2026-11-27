@@ -67,7 +67,7 @@ python benchmarks/openpi/sim/openpi_dataset_eval.py \
 | --- | --- |
 | 参考权重 | [π₀ 力编码](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/tree/7239c132dd9056beda02b83ce986c5a45cf0d76f/checkpoints/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/29999) · [π₀.₅ 触觉图像](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/tree/8a86e57fa51df3c3b39abca5609ecc13de594699/checkpoints/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/29999) · [π₀ 力解码](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/tree/f198f9b05f97b9c342eeb10305918f1d23dcaf2a/checkpoints/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/29999) · [π₀.₅ 无触觉基线](https://huggingface.co/xiangxin0923/pi05_lora_notac_pick_and_place_sim_replay_4x4/tree/38babccdc1ad6c63f6a7d52f0deb05be48639e35/checkpoints/pi05_lora_notac_pick_and_place_sim_replay_4x4/pi05_lora_notac_pick_and_place_sim_replay_4x4/29999) |
 | 评测数据 | [回放数据](https://huggingface.co/datasets/xiangxin0923/realworld_replayed_task820) · [Current 回放数据](https://huggingface.co/datasets/xiangxin0923/realworld_replayed_task820_current) |
-| 触觉标定 | [XENSE 标定资产](https://huggingface.co/datasets/xiangxin0923/Tabero_X-assets/tree/main/source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs) |
+| 触觉标定 | [XENSE 标定资产](https://huggingface.co/datasets/xiangxin0923/Taco-assets/tree/main/source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs) |
 
 ## 真机设备配置
 

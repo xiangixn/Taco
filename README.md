@@ -247,6 +247,6 @@ The code is distributed under the [Apache 2.0 license](LICENCE). See the [runtim
 [lab-release]: https://github.com/isaac-sim/IsaacLab/releases/tag/v2.3.0
 [lab-install]: https://isaac-sim.github.io/IsaacLab/v2.3.0/source/setup/installation/pip_installation.html
 [sim-requirements]: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html
-[runtime-assets]: https://huggingface.co/datasets/xiangxin0923/Tabero_X-assets
+[runtime-assets]: https://huggingface.co/datasets/xiangxin0923/Taco-assets
 [policy-server]: https://github.com/NathanWu7/T2-VLA
 [policy-serving-guide]: https://github.com/NathanWu7/T2-VLA#3-spinning-up-a-policy-server-and-running-inference
