@@ -40,9 +40,23 @@ The replay compares third-person and wrist camera views alongside tactile observ
 
 ## Installation
 
-Isaac Sim 5.1 wheels for Linux require Python 3.11 and glibc 2.35 or later. [System requirements][sim-requirements]
+For policy evaluation, prepare a separate T2-VLA environment on the inference host. For demonstration replay, start with [Clone Taco](#clone-taco).
+
+### Prepare the T2-VLA inference environment
+
+The inference host needs an NVIDIA GPU, `uv`, and Git LFS. T2-VLA uses `uv` to create its own Python 3.11 environment. Run these commands for the first installation. [T2-VLA installation guide][policy-install]
+
+```bash
+git clone --recurse-submodules https://github.com/NathanWu7/T2-VLA.git
+cd T2-VLA
+GIT_LFS_SKIP_SMUDGE=1 uv sync
+GIT_LFS_SKIP_SMUDGE=1 uv pip install -e .
+cd ..
+```
 
 ### Clone Taco
+
+Isaac Sim 5.1 wheels for Linux require Python 3.11 and glibc 2.35 or later. [System requirements][sim-requirements]
 
 ```bash
 git clone https://github.com/xiangixn/Taco.git
@@ -160,13 +174,13 @@ The simulator opens a window by default. Use `--headless` for a machine without 
 
 #### Start the T2-VLA policy server
 
-From the T2-VLA checkout, run the model by its Hugging Face repository name. The launcher downloads step 29999 and serves it on port 8000. Both Taco evaluation clients use this WebSocket service. [T2-VLA serving guide][policy-serving-guide]
+After [setting up the T2-VLA environment](#prepare-the-t2-vla-inference-environment), open a separate terminal on the inference host and enter the T2-VLA repository root. The example serves the Pick and Place VR model at step 29999. [T2-VLA serving guide][policy-serving-guide]
 
 ```bash
-bash server.sh pi05_lora_tacfield_pick_and_place_vr_current_nostate 29999
+HF_OWNER=xiangxin0923 bash server.sh pi05_lora_tacfield_pick_and_place_vr_current_nostate 29999
 ```
 
-Published weights are in `checkpoints/<config>/<experiment>/29999/`. The experiment name matches the config name.
+The launcher downloads the checkpoint and serves it over WebSocket on port `8000` by default. Both Taco evaluation clients connect to this service. In each Hugging Face model repository, the weights are stored under `checkpoints/<config>/<experiment>/29999/`, where the experiment name matches the config name.
 
 #### Run the Taco client
 
@@ -194,11 +208,66 @@ The report details the evaluation protocol and separates measured grip force fro
 
 ## Taco datasets and checkpoints
 
-| Resource | Links |
+### Datasets
+
+Task counts are based on language instructions.
+
+| Task group | Dataset | Source | Tasks |
+| --- | --- | --- | --- |
+| Pick and Place | [VR](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_vr_current) | VR teleoperation | 6 |
+| Pick and Place | [Replay (4×4)](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_4x4) | Simulation replay | 6 |
+| Pick and Place | [Replay (Current)](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_current) | Simulation replay | 6 |
+| Pick and Place | [ReplayPlus](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_plus_current) | Augmented simulation replay | 30 |
+| Pick and Place | [UMI](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_umi_current) | Handheld UMI | 6 |
+| Real++ | [VR](https://huggingface.co/datasets/xiangxin0923/taco_real_plus_vr_current) | VR teleoperation | 3 |
+| Supplemental | [UMI](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_umi_current) | Handheld UMI | 8 |
+| Supplemental | [VR](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_vr_current) | VR teleoperation | 5 |
+
+### Checkpoints
+
+Each link opens step `29999`. Pass the Hugging Face model repository name without its owner as the first argument to `server.sh` and `29999` as the second.
+
+<details>
+<summary>Pick and Place · Sim and Sim-to-Real</summary>
+
+| Policy | Evaluation coverage | Checkpoint |
+| --- | --- | --- |
+| π₀ force encoder | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/tree/7239c132dd9056beda02b83ce986c5a45cf0d76f/checkpoints/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/29999) |
+| π₀ force decoder | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/tree/f198f9b05f97b9c342eeb10305918f1d23dcaf2a/checkpoints/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/29999) |
+| π₀ marker field | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/tree/524f577e243332b10f7e1d57d6dac14f73dab11d/checkpoints/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/29999) |
+| π₀.₅ marker field (with state) | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/tree/ff5a976fcbfa3777b33509bb35b4e2f12b6919ca/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/29999) |
+| π₀.₅ marker field (no state) | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/tree/d0d173d7886216fb35032ff1feb14fddf05dd8c6/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/29999) |
+| π₀.₅ tactile image (no state) | Sim and Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/tree/8a86e57fa51df3c3b39abca5609ecc13de594699/checkpoints/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/29999) |
+| π₀.₅ no-tactile baseline | Sim | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_notac_pick_and_place_sim_replay_4x4/tree/38babccdc1ad6c63f6a7d52f0deb05be48639e35/checkpoints/pi05_lora_notac_pick_and_place_sim_replay_4x4/pi05_lora_notac_pick_and_place_sim_replay_4x4/29999) |
+| π₀ tactile image (no force supervision) | Sim | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/tree/a22df4370e70bd7ff516d8546d69cf9a955906f8/checkpoints/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/29999) |
+
+</details>
+
+<details>
+<summary>Real++ · Controller evaluation</summary>
+
+| Policy | Evaluation condition | Checkpoint |
+| --- | --- | --- |
+| π₀.₅ marker field (no state) | Controller on and off | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_real_plus_vr_current_nostate/tree/4c41e890977cc0051dc16a6f9706cecb0451f3b8/checkpoints/pi05_lora_tacfield_real_plus_vr_current_nostate/pi05_lora_tacfield_real_plus_vr_current_nostate/29999) |
+| π₀.₅ tactile image (no state) | Controller on | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_real_plus_vr_current_nostate/tree/90124ce79d264eae6dcda29770dacbca0d55cd43/checkpoints/pi05_lora_tacimg_real_plus_vr_current_nostate/pi05_lora_tacimg_real_plus_vr_current_nostate/29999) |
+
+</details>
+
+<details>
+<summary>Pick and Place · Co-training</summary>
+
+Sim in these mixtures combines simulation replay and ReplayPlus.
+
+| Training mix | Checkpoint |
 | --- | --- |
-| Demonstrations | [Real robot](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_vr_current) · [Simulated replay](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_4x4) · [Tacumi](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_umi_current) |
-| Augmented data | [Replay+](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_plus_current) · [Tacumi+](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_umi_current) · [Firm replay](https://huggingface.co/datasets/xiangxin0923/realworld_replayed_task820_firm_current) |
-| π₀.₅ checkpoints | [Real + sim](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/tree/c5b8baff0cd877a4f5d4c49a5ec3a49fef7269d0/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/29999) · [Tacumi + sim](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/tree/6ce285d9e79b4b43ee69a96d2d6c0d8e9cd483e4/checkpoints/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/29999) · [Real + sim + Tacumi](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/tree/107f28be4f7f5c593b007ba0ae58561e83cee71b/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/29999) |
+| VR only | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_current_nostate/tree/08f090fd16542353fc1999bbd26846590ce95545/checkpoints/pi05_lora_tacfield_pick_and_place_vr_current_nostate/pi05_lora_tacfield_pick_and_place_vr_current_nostate/29999) |
+| UMI only | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_umi_current_nostate/tree/ffcc081969eb1a77ee7f1a3015c17f35928a7e08/checkpoints/pi05_lora_tacfield_pick_and_place_umi_current_nostate/pi05_lora_tacfield_pick_and_place_umi_current_nostate/29999) |
+| VR + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/tree/bb2f4e75b342ef63f09a73ba9db38837789e152c/checkpoints/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/29999) |
+| VR + Sim | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/tree/c5b8baff0cd877a4f5d4c49a5ec3a49fef7269d0/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/29999) |
+| Sim + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/tree/6ce285d9e79b4b43ee69a96d2d6c0d8e9cd483e4/checkpoints/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/29999) |
+| VR + Sim + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/tree/107f28be4f7f5c593b007ba0ae58561e83cee71b/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/29999) |
+
+</details>
 
 ## Repository map
 
@@ -250,3 +319,4 @@ The code is distributed under the [Apache 2.0 license](LICENCE). See the [runtim
 [runtime-assets]: https://huggingface.co/datasets/xiangxin0923/Taco-assets
 [policy-server]: https://github.com/NathanWu7/T2-VLA
 [policy-serving-guide]: https://github.com/NathanWu7/T2-VLA#3-spinning-up-a-policy-server-and-running-inference
+[policy-install]: https://github.com/NathanWu7/T2-VLA#installation

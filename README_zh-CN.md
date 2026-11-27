@@ -40,9 +40,23 @@ Taco 模型的训练和推理服务统一由 T2-VLA 提供，仿真与真机客�
 
 ## 安装
 
-Isaac Sim 5.1 的 Linux wheel 需要 Python 3.11 和 glibc 2.35 或更高版本。[系统要求][sim-requirements]
+运行策略评估时，先在推理主机准备独立的 T2-VLA 环境。只需回放示范时，从[克隆 Taco](#克隆-taco)开始。
+
+### 配置 T2-VLA 推理环境
+
+推理主机需要 NVIDIA GPU、`uv` 和 Git LFS。T2-VLA 使用 `uv` 创建独立的 Python 3.11 环境。首次安装时执行以下命令。[T2-VLA 安装指南][policy-install]
+
+```bash
+git clone --recurse-submodules https://github.com/NathanWu7/T2-VLA.git
+cd T2-VLA
+GIT_LFS_SKIP_SMUDGE=1 uv sync
+GIT_LFS_SKIP_SMUDGE=1 uv pip install -e .
+cd ..
+```
 
 ### 克隆 Taco
+
+Isaac Sim 5.1 的 Linux wheel 需要 Python 3.11 和 glibc 2.35 或更高版本。[系统要求][sim-requirements]
 
 ```bash
 git clone https://github.com/xiangixn/Taco.git
@@ -160,13 +174,13 @@ python scripts/tools/replay/replay_realworld.py \
 
 #### 在 T2-VLA 启动策略服务
 
-在 T2-VLA 仓库根目录，用 Hugging Face 模型仓库名启动。脚本会下载 step 29999，并在 8000 端口提供策略服务。仿真与真机客户端都连接这个 WebSocket 服务。[T2-VLA 服务启动指南][policy-serving-guide]
+完成 [T2-VLA 环境配置](#配置-t2-vla-推理环境)后，在推理主机的独立终端进入 T2-VLA 仓库根目录。示例使用 Pick and Place VR 模型的 step 29999 权重。[T2-VLA 服务启动指南][policy-serving-guide]
 
 ```bash
-bash server.sh pi05_lora_tacfield_pick_and_place_vr_current_nostate 29999
+HF_OWNER=xiangxin0923 bash server.sh pi05_lora_tacfield_pick_and_place_vr_current_nostate 29999
 ```
 
-发布权重位于 `checkpoints/<配置名>/<实验名>/29999/`。这些模型的实验名与配置名相同。
+启动脚本会下载检查点，并在默认端口 `8000` 提供 WebSocket 服务。仿真和真机 Taco 客户端均连接该服务。发布权重位于 Hugging Face 模型仓库的 `checkpoints/<配置名>/<实验名>/29999/`，实验名与配置名相同。
 
 #### 运行 Taco 客户端
 
@@ -194,11 +208,66 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 
 ## Taco 数据集与检查点
 
-| 资源 | 链接 |
+### 数据集
+
+任务数按语言指令统计。
+
+| 任务组 | 数据集 | 来源 | 任务数 |
+| --- | --- | --- | --- |
+| Pick and Place | [VR](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_vr_current) | VR 遥操作 | 6 |
+| Pick and Place | [Replay (4×4)](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_4x4) | 仿真回放 | 6 |
+| Pick and Place | [Replay (Current)](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_current) | 仿真回放 | 6 |
+| Pick and Place | [ReplayPlus](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_plus_current) | 仿真增广回放 | 30 |
+| Pick and Place | [UMI](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_umi_current) | 手持 UMI | 6 |
+| Real++ | [VR](https://huggingface.co/datasets/xiangxin0923/taco_real_plus_vr_current) | VR 遥操作 | 3 |
+| Supplemental | [UMI](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_umi_current) | 手持 UMI | 8 |
+| Supplemental | [VR](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_vr_current) | VR 遥操作 | 5 |
+
+### 检查点
+
+以下链接均指向 step `29999`。运行 `server.sh` 时，第一个参数填写模型仓库名中账号后的部分，第二个参数填写 `29999`。
+
+<details>
+<summary>Pick and Place · 仿真与 Sim-to-Real</summary>
+
+| 策略 | 评估范围 | 检查点 |
+| --- | --- | --- |
+| π₀ 力编码器 | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/tree/7239c132dd9056beda02b83ce986c5a45cf0d76f/checkpoints/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_enc_pick_and_place_sim_replay_4x4/29999) |
+| π₀ 力解码器 | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/tree/f198f9b05f97b9c342eeb10305918f1d23dcaf2a/checkpoints/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/pi0_lora_tacforce_dec_pick_and_place_sim_replay_4x4/29999) |
+| π₀ 标记点位移场 | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/tree/524f577e243332b10f7e1d57d6dac14f73dab11d/checkpoints/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/pi0_lora_tacfield_pick_and_place_sim_replay_4x4/29999) |
+| π₀.₅ 标记点位移场（含状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/tree/ff5a976fcbfa3777b33509bb35b4e2f12b6919ca/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/29999) |
+| π₀.₅ 标记点位移场（无状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/tree/d0d173d7886216fb35032ff1feb14fddf05dd8c6/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/29999) |
+| π₀.₅ 触觉图像（无状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/tree/8a86e57fa51df3c3b39abca5609ecc13de594699/checkpoints/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/29999) |
+| π₀.₅ 无触觉基线 | 仿真 | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_notac_pick_and_place_sim_replay_4x4/tree/38babccdc1ad6c63f6a7d52f0deb05be48639e35/checkpoints/pi05_lora_notac_pick_and_place_sim_replay_4x4/pi05_lora_notac_pick_and_place_sim_replay_4x4/29999) |
+| π₀ 触觉图像（无力监督） | 仿真 | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/tree/a22df4370e70bd7ff516d8546d69cf9a955906f8/checkpoints/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/29999) |
+
+</details>
+
+<details>
+<summary>Real++ · 控制器评估</summary>
+
+| 策略 | 评估条件 | 检查点 |
+| --- | --- | --- |
+| π₀.₅ 标记点位移场（无状态） | 控制器开启与关闭 | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_real_plus_vr_current_nostate/tree/4c41e890977cc0051dc16a6f9706cecb0451f3b8/checkpoints/pi05_lora_tacfield_real_plus_vr_current_nostate/pi05_lora_tacfield_real_plus_vr_current_nostate/29999) |
+| π₀.₅ 触觉图像（无状态） | 控制器开启 | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_real_plus_vr_current_nostate/tree/90124ce79d264eae6dcda29770dacbca0d55cd43/checkpoints/pi05_lora_tacimg_real_plus_vr_current_nostate/pi05_lora_tacimg_real_plus_vr_current_nostate/29999) |
+
+</details>
+
+<details>
+<summary>Pick and Place · 联合训练</summary>
+
+此处的 Sim 由仿真回放和 ReplayPlus 组成。
+
+| 训练组合 | 检查点 |
 | --- | --- |
-| 任务示范 | [真机](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_vr_current) · [仿真回放](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_4x4) · [Tacumi](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_umi_current) |
-| 增强数据 | [Replay+](https://huggingface.co/datasets/xiangxin0923/taco_pick_and_place_sim_replay_plus_current) · [Tacumi+](https://huggingface.co/datasets/xiangxin0923/taco_supplemental_umi_current) · [用力抓取回放](https://huggingface.co/datasets/xiangxin0923/realworld_replayed_task820_firm_current) |
-| π₀.₅ 检查点 | [真机 + 仿真](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/tree/c5b8baff0cd877a4f5d4c49a5ec3a49fef7269d0/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/29999) · [Tacumi + 仿真](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/tree/6ce285d9e79b4b43ee69a96d2d6c0d8e9cd483e4/checkpoints/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/29999) · [真机 + 仿真 + Tacumi](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/tree/107f28be4f7f5c593b007ba0ae58561e83cee71b/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/29999) |
+| VR only | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_current_nostate/tree/08f090fd16542353fc1999bbd26846590ce95545/checkpoints/pi05_lora_tacfield_pick_and_place_vr_current_nostate/pi05_lora_tacfield_pick_and_place_vr_current_nostate/29999) |
+| UMI only | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_umi_current_nostate/tree/ffcc081969eb1a77ee7f1a3015c17f35928a7e08/checkpoints/pi05_lora_tacfield_pick_and_place_umi_current_nostate/pi05_lora_tacfield_pick_and_place_umi_current_nostate/29999) |
+| VR + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/tree/bb2f4e75b342ef63f09a73ba9db38837789e152c/checkpoints/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_umi_nostate/29999) |
+| VR + Sim | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/tree/c5b8baff0cd877a4f5d4c49a5ec3a49fef7269d0/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_nostate/29999) |
+| Sim + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/tree/6ce285d9e79b4b43ee69a96d2d6c0d8e9cd483e4/checkpoints/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_sim_umi_nostate/29999) |
+| VR + Sim + UMI | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/tree/107f28be4f7f5c593b007ba0ae58561e83cee71b/checkpoints/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/pi05_lora_tacfield_pick_and_place_vr_sim_umi_nostate/29999) |
+
+</details>
 
 ## 仓库结构
 
@@ -250,3 +319,4 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 [runtime-assets]: https://huggingface.co/datasets/xiangxin0923/Taco-assets
 [policy-server]: https://github.com/NathanWu7/T2-VLA
 [policy-serving-guide]: https://github.com/NathanWu7/T2-VLA#3-spinning-up-a-policy-server-and-running-inference
+[policy-install]: https://github.com/NathanWu7/T2-VLA#installation
