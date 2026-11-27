@@ -275,8 +275,8 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 | π₀.₅ 标记点位移场（含状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/tree/ff5a976fcbfa3777b33509bb35b4e2f12b6919ca/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/pi05_lora_tacfield_pick_and_place_sim_replay_4x4/29999) |
 | π₀.₅ 标记点位移场（无状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/tree/d0d173d7886216fb35032ff1feb14fddf05dd8c6/checkpoints/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/pi05_lora_tacfield_pick_and_place_sim_replay_4x4_nostate/29999) |
 | π₀.₅ 触觉图像（无状态） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/tree/8a86e57fa51df3c3b39abca5609ecc13de594699/checkpoints/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/pi05_lora_tacimg_pick_and_place_sim_replay_current_nostate/29999) |
-| π₀.₅ 无触觉基线 | 仿真 | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_notac_pick_and_place_sim_replay_4x4/tree/38babccdc1ad6c63f6a7d52f0deb05be48639e35/checkpoints/pi05_lora_notac_pick_and_place_sim_replay_4x4/pi05_lora_notac_pick_and_place_sim_replay_4x4/29999) |
-| π₀ 触觉图像（无力监督） | 仿真 | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/tree/a22df4370e70bd7ff516d8546d69cf9a955906f8/checkpoints/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/29999) |
+| π₀.₅ 无触觉基线 | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi05_lora_notac_pick_and_place_sim_replay_4x4/tree/38babccdc1ad6c63f6a7d52f0deb05be48639e35/checkpoints/pi05_lora_notac_pick_and_place_sim_replay_4x4/pi05_lora_notac_pick_and_place_sim_replay_4x4/29999) |
+| π₀ 触觉图像（无力监督） | 仿真与 Sim-to-Real | [Step 29999](https://huggingface.co/xiangxin0923/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/tree/a22df4370e70bd7ff516d8546d69cf9a955906f8/checkpoints/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/pi0_lora_tacimgwo_pick_and_place_sim_replay_4x4/29999) |
 
 </details>
 
