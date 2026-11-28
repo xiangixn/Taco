@@ -116,6 +116,8 @@ python scripts/tools/augmentation_cli.py replay-plus \
 
 批量 `plan` 前准备锁文件所列的资产、网格和纹理；`--tasks 2 3` 选择可乐的 Firm/Gentle。运行 `run --tactile-video` 保留后续导出需要的触觉视频。`run` 在输出目录中新建 `run_*`，续跑时把这个子目录传给 `run --resume --output`。
 
+`run` 汇总本次通过数 `automated_passed`、检查未通过数 `rejected` 和执行失败数 `failed`。发生执行失败，或本次运行的案例全部未通过检查时，命令退出 1，仍保留各案例的日志和检查文件。仿真子进程沿用当前环境的 `LD_LIBRARY_PATH`，包括安装指南中的 CUDA 库路径修复。
+
 查看 `attempt_*/review_frames/` 的接近、夹取、抬升和放置帧，用 `review` 登记判定与证据。`manifest --checks-root <run目录>/trials` 汇总已通过的样本，再用 `export-tabero` 生成 LeRobot 数据。
 
 ---

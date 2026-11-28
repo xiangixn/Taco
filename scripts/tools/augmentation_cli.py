@@ -197,6 +197,8 @@ def main() -> None:
             from scripts.tools.augmentation.export_tabero import run
         result = run(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if cmd == "run" and (result["failed"] or (result["rejected"] and not result["automated_passed"])):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

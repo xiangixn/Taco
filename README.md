@@ -149,6 +149,8 @@ python -m pip check && python - <<'PYTHON'
 import sys
 from importlib.metadata import version
 
+from packaging.version import Version
+
 if sys.version_info[:2] != (3, 11):
     raise SystemExit(f"Expected Python 3.11, found {sys.version.split()[0]}")
 
@@ -159,7 +161,7 @@ expected = {
 }
 for name, pinned in expected.items():
     installed = version(name)
-    if installed != pinned:
+    if Version(installed) != Version(pinned):
         raise SystemExit(f"Expected {name}=={pinned}, found {installed}")
     print(f"{name}=={installed}")
 
@@ -221,7 +223,7 @@ The launcher downloads the checkpoint and serves it over WebSocket on port `8000
 
 #### Run the Taco client
 
-After installing the [OpenPI simulation client](#install-the-openpi-simulation-client), run the example below from the Taco checkout. It evaluates simulation task 2 with the default `hybrid_tactile` controller. Set `--server-host` to the T2-VLA server address when serving from another machine.
+After installing the [OpenPI simulation client](#install-the-openpi-simulation-client), run the example below from the Taco checkout. It evaluates simulation task 2 with the default `hybrid_tactile` controller and task 2 force alignment. Use `--force-alignment none` for a checkpoint trained on unaligned forces. Set `--server-host` to the T2-VLA server address when serving from another machine.
 
 ```bash
 export HDF5_TRAJ_SOURCE_DIR="$PWD/benchmarks/datasets/realworld/assembled_hdf5"

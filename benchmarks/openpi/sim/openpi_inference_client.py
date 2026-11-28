@@ -66,6 +66,7 @@ from benchmarks.common.tactile_image_layout import (
 )
 from benchmarks.common.pick_and_place_force_alignment import (
     FORCE_ALIGNMENT_PICK_AND_PLACE,
+    PICK_AND_PLACE_FORCE_PROJECTION_BY_TASK_ID,
     align_pick_and_place_force_to_model,
 )
 from benchmarks.openpi import SIM_RESULTS_DIR
@@ -811,10 +812,10 @@ class OpenpiClientArguments(ClosedLoopArguments):
 
     # Realworld XArm UMI simulation options. These are ignored for Libero.
     relax_missing_hdf5: bool = True
-    # pick_and_place: align raw force observations to training XYZ, and restore
-    # predicted XYZ to replay force before simulation force control.
     squeeze_method: Literal["min", "sum"] = "min"
-    force_alignment: str | None = None
+    # Auto enables Pick and Place force alignment for hybrid simulation.
+    # Use "none" for policies trained on unaligned forces.
+    force_alignment: str | None = "auto"
     force_alignment_task_id: int | None = None
     invert_gripper_output: bool = True
     abs_gripper_output: bool = False
@@ -880,6 +881,22 @@ def resolve_openpi_runtime(args: OpenpiClientArguments) -> None:
     args.task_suite = validate_task_suite(domain, args.task_suite)
     if args.task_id is None:
         args.task_id = 1 if domain == "libero" else 0
+
+    if args.force_alignment == "auto":
+        args.force_alignment = (
+            FORCE_ALIGNMENT_PICK_AND_PLACE
+            if domain == "realworld"
+            and args.task_suite == REALWORLD_TASK_SUITE
+            and args.task_id in PICK_AND_PLACE_FORCE_PROJECTION_BY_TASK_ID
+            and args.control_mode in {"hybrid", "hybrid_tactile"}
+            and not args.abs7d
+            and args.invert_gripper_output
+            else None
+        )
+    elif args.force_alignment == "none":
+        args.force_alignment = None
+    if args.force_alignment == FORCE_ALIGNMENT_PICK_AND_PLACE and args.force_alignment_task_id is None:
+        args.force_alignment_task_id = args.task_id
 
     if args.task_config_path is None:
         args.task_config_path = project_root / "benchmarks" / "datasets" / domain / "config"

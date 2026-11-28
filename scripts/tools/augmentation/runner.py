@@ -193,6 +193,7 @@ def run(plan_file, output, assets_root, gpu, shard=0, count=1, limit=0, timeout=
                 write_json(identity_file, identity)
         write_json(output / "PLAN.json", plan)
         done = 0
+        failed = rejected = automated_passed = 0
         for case in plan["cases"][shard::count]:
             name = case["trial_id"]
             case_root = output / "trials" / name
@@ -210,7 +211,7 @@ def run(plan_file, output, assets_root, gpu, shard=0, count=1, limit=0, timeout=
                                  include_transparent_depth=include_transparent_depth)
             cmd = command_for(case, trial, sim_python, tactile_video, force_profile, runtime_cache)
             env = os.environ.copy()
-            for key in ("PYTHONPATH", "LD_LIBRARY_PATH", "GRIPPER_EFFORT_LIMIT_SIM", "GRIPPER_STIFFNESS",
+            for key in ("PYTHONPATH", "GRIPPER_EFFORT_LIMIT_SIM", "GRIPPER_STIFFNESS",
                         "REALWORLD_VISUAL_SCENE_USD", "REALWORLD_RANDOMIZE_LIGHT", "XARM_USE_TASK_ROBOT_BASE",
                         "REALWORLD_EXTERNAL_SCENE_OWNS_TABLE_COLLISION", "OUTPUT_REPLAYED_FORCE_PLOTS_DIR"):
                 env.pop(key, None)
@@ -277,13 +278,21 @@ def run(plan_file, output, assets_root, gpu, shard=0, count=1, limit=0, timeout=
                                  process_returncode=proc.returncode, timed_out=timed_out,
                                  replay_log=str(trial / "replay.log"))
                 check.update(attempt=str(trial), attempt_complete=bool(
-                    proc.returncode == 0 and not timed_out and finished))
+                    proc.returncode == 0 and not timed_out and finished and "error" not in check))
                 write_json(trial / "CHECK.json", check)
                 with (output / "summary.lock").open("w") as lock:
                     fcntl.flock(lock, fcntl.LOCK_EX)
                     summary(output, plan)
-                print(name, "automated_passed", check.get("numeric_candidate", False), flush=True)
+                passed = check["attempt_complete"] and bool(check.get("numeric_candidate"))
+                if passed:
+                    automated_passed += 1
+                elif check["attempt_complete"]:
+                    rejected += 1
+                else:
+                    failed += 1
+                print(name, "automated_passed", passed, flush=True)
             done += 1
             if limit and done >= limit:
                 break
-        return dict(processed=done, dry_run=dry_run, output=str(output))
+        return dict(processed=done, automated_passed=automated_passed, rejected=rejected,
+                    failed=failed, dry_run=dry_run, output=str(output))

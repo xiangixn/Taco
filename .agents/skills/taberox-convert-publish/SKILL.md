@@ -28,9 +28,16 @@ python -m pip check
 
 ### Pick and Place 触觉力对齐
 
-记录对应的真机数据版本、任务编号和 Firm/Gentle 分组。`--force-alignment pick_and_place` 按任务使用已有的左右 XYZ 映射。用同任务的真机轨迹核对方向、张开时的零点、接触幅值和分布。`--save-force-plots` 保存转换前后仿真力的对照曲线，另外取匹配的真机轨迹验证对齐。没有对应 preset 时，记录输出为原始仿真力。
+Replay 转 LeRobot 默认保留原始仿真力。需要对齐到训练坐标时，记录对应的真机数据版本、任务编号和 Firm/Gentle 分组。`--force-alignment pick_and_place` 按任务使用已有的左右 XYZ 映射。用同任务的真机轨迹核对方向、张开时的零点、接触幅值和分布。`--save-force-plots` 保存转换前后仿真力的对照曲线，另外取匹配的真机轨迹验证对齐。没有对应 preset 时，记录输出为原始仿真力。
 
 `actions[:, 7:13]` 和 `tactile_gripper_force` 的力来自同一序列。验证时按 action 对应的下一帧与力历史窗口的对应帧比较。
+
+### 仿真策略的力对齐
+
+- Isaac Sim 的 OpenPI Pick and Place 单任务和批量评测，在 `hybrid`、`hybrid_tactile` 下默认按任务启用力对齐。仿真观测转到训练坐标，执行时将模型预测转回仿真夹紧方向（左指 +Fz、右指 −Fz）。LIBERO、纯位置控制和 `--abs7d` 默认关闭。
+- 先核对 checkpoint 的训练力坐标。使用原始力训练的权重，评测时传 `--force-alignment none`。单任务的场景和训练任务编号不同时，可用 `--force-alignment-task-id` 指定原始 Pick and Place 编号。可乐 Firm 的编号是 2，Gentle 是 3。
+- 录制观测评测使用 LeRobot 的 `task_index` 选力反变换系数。只导出某个任务时，局部编号可能重排，例如单独导出的可乐 Firm 可能变为 0。评测前对照 `meta/tasks.jsonl` 和原始任务编号，`--scene-task-id` 只选场景。
+- 闭环验收时，检查日志中的 `[ForceAlignment]` 和实际系数编号。保存预测、转换后目标和实测夹紧力，用同任务的结果对比。运行方式见 [OpenPI 仿真评测](../../../benchmarks/openpi/README.md#仿真任务)。
 
 ### 原始数据转换模板
 

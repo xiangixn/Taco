@@ -149,6 +149,8 @@ python -m pip check && python - <<'PYTHON'
 import sys
 from importlib.metadata import version
 
+from packaging.version import Version
+
 if sys.version_info[:2] != (3, 11):
     raise SystemExit(f"Expected Python 3.11, found {sys.version.split()[0]}")
 
@@ -159,7 +161,7 @@ expected = {
 }
 for name, pinned in expected.items():
     installed = version(name)
-    if installed != pinned:
+    if Version(installed) != Version(pinned):
         raise SystemExit(f"Expected {name}=={pinned}, found {installed}")
     print(f"{name}=={installed}")
 
@@ -221,7 +223,7 @@ HF_OWNER=xiangxin0923 bash server.sh pi05_lora_tacfield_pick_and_place_vr_curren
 
 #### 运行 Taco 客户端
 
-完成 [OpenPI 仿真客户端安装](#安装-openpi-仿真客户端)后，在 Taco 仓库根目录运行下方命令，用默认的 `hybrid_tactile` 控制器评估仿真任务 2。服务部署在另一台机器时，将 `--server-host` 改为 T2-VLA 服务地址。
+完成 [OpenPI 仿真客户端安装](#安装-openpi-仿真客户端)后，在 Taco 仓库根目录运行下方命令，用默认的 `hybrid_tactile` 控制器和任务 2 的力对齐参数评估仿真任务 2。使用原始力训练的权重可加 `--force-alignment none`。服务部署在另一台机器时，将 `--server-host` 改为 T2-VLA 服务地址。
 
 ```bash
 export HDF5_TRAJ_SOURCE_DIR="$PWD/benchmarks/datasets/realworld/assembled_hdf5"

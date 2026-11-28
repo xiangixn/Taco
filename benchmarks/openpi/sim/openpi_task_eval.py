@@ -177,8 +177,8 @@ class EvaluationConfig:
     tactile_backend: str = "taxim_fots"
     tactile_output_type: str = "tactile_rgb"
     tactile_image_layout: str = "mosaic_4x4"
-    # Opt-in inverse of replay-to-real XYZ alignment for Pick and Place policies.
-    force_alignment: Optional[str] = None
+    # Auto enables Pick and Place force alignment for OpenPI hybrid simulation.
+    force_alignment: Optional[str] = "auto"
 
     # 是否使用 Tabero 任务子集（True: 只评估 Tabero 固定列表中的任务；False: 使用原版 Libero 全任务）
     use_tabero_tasks: bool = False
@@ -204,6 +204,18 @@ def resolve_evaluation_config(config: EvaluationConfig) -> EvaluationConfig:
         config.control_mode = "hybrid_tactile" if config.evaluation_profile == REALWORD_PROFILE else "diffik"
     if config.task_domain is None:
         config.task_domain = "realworld" if config.evaluation_profile == REALWORD_PROFILE else "libero"
+    if config.force_alignment == "auto":
+        config.force_alignment = (
+            FORCE_ALIGNMENT_PICK_AND_PLACE
+            if config.evaluation_profile == REALWORD_PROFILE
+            and config.task_domain == "realworld"
+            and config.policy_model == "openpi"
+            and config.control_mode in {"hybrid", "hybrid_tactile"}
+            and not config.abs7d
+            else None
+        )
+    elif config.force_alignment == "none":
+        config.force_alignment = None
     if config.debug_mode is None:
         config.debug_mode = 6 if config.evaluation_profile == REALWORD_PROFILE else 0
     config.tactile_image_layout = canonical_tactile_image_layout(config.tactile_image_layout)
@@ -241,8 +253,8 @@ def validate_evaluation_config(config: EvaluationConfig) -> None:
                 f"Unknown --force-alignment mode: {config.force_alignment!r}; "
                 f"expected {FORCE_ALIGNMENT_PICK_AND_PLACE!r}"
             )
-        if config.evaluation_profile != REALWORD_PROFILE:
-            raise ValueError("--force-alignment is only supported for evaluation_profile='realword'")
+        if config.evaluation_profile != REALWORD_PROFILE or config.task_domain != "realworld":
+            raise ValueError("--force-alignment requires the Pick and Place simulation profile")
         if config.policy_model != "openpi":
             raise ValueError("--force-alignment is only supported for policy_model='openpi'")
         if config.abs7d:
@@ -369,6 +381,8 @@ def build_command(
                         str(task_id),
                     ]
                 )
+            else:
+                cmd.extend(["--force_alignment", "none"])
         else:
             # Optional prompt rewrite knobs
             # Always pass prompt_seed explicitly (including 0) so prompt behavior is stable and traceable.

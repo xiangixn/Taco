@@ -28,7 +28,7 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 
 LIBERO 在 `--task-domain libero` 下默认选择 `libero_goal`、任务 1、`diffik`。将 `HDF5_TRAJ_SOURCE_DIR` 指向 LIBERO assembled 轨迹，`--hdf5-folder` 或 `TACMANIP_HDF5_FOLDER` 指向要读取的 reset 目录。另需准备对应物体 USD，默认目录为 `benchmarks/datasets/libero/USD`，可用 `LIBERO_ASSETS_DATA_DIR` 指定。物体之外还要放置场景使用的桌子，例如 `libero_goal` 需要 `kitchen_table/kitchen_table.usd`。仓库的锁定资产包覆盖 xArm 入篮任务。
 
-若权重使用 Pick and Place 对齐后的触觉力，可为 xArm 的 `hybrid` 或 `hybrid_tactile` 指定 `--force-alignment pick_and_place --force-alignment-task-id 2`，按任务 2 的系数把观测投到训练坐标，把预测恢复成左指 +Fz、右指 −Fz。编号按训练任务选择。
+Pick and Place 仿真的 `hybrid` 和 `hybrid_tactile` 默认开启力对齐。单任务和批量评测都按当前任务选系数，将观测投到训练坐标，将预测恢复成左指 +Fz、右指 −Fz。使用原始力训练的权重可传 `--force-alignment none`。单任务需要按另一训练任务的系数对齐时，可显式指定 `--force-alignment-task-id`。LIBERO、纯位置控制及 `--abs7d` 模式默认关闭。
 
 默认异步推理在一个环境中按绝对位姿执行，至少间隔 5 个仿真步提交新观测；用 `--async-min-sim-steps` 调整，须小于预测段长度。`--inference-mode sync` 每次请求后执行至多 `--replan-steps` 个动作。异步模式的总步数预算为 `--max-inference-steps × --replan-steps`，直至连续成功步数达到 `--num-success-steps`（默认 8）或用完预算。
 
