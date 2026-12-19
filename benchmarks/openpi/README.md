@@ -24,9 +24,13 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 | `hybrid` | 增加 `observation/gripper_force`，使用包含左右指 XYZ 力的前 13 维 |
 | `hybrid_tactile` | 增加 `observation/tactile_image`、`observation/tactile_gripper_force` 和 `observation/tactile_marker_motion`，使用前 13 维 |
 
+RealWorld 单任务和批量评测默认使用 [Xense 视触觉仿真（Xense Tactile Simulation）](../../docs/tactile.md)，后端为 `xensim`。`hybrid_tactile` 的策略输入和 `--debug-mode 6` 的预览视频默认使用左右指原始触觉图 `tactile_rgb`。传入 `--tactile-output-type markers_rgb` 可同时切换到带墨点运动标记的图像。需要复现旧后端时，单任务在命令前加 `TACTILE_BACKEND=taxim_fots`，批量评测可传 `--tactile-backend taxim_fots`。
+
 双指接触力历史默认 (8, 6)。marker 的第 0 帧是初始位置，后跟 8 帧坐标；每只 Xense 有 220 个对齐点。仿真默认 `mosaic_4x4`；使用左右并排图像训练的 checkpoint 需指定 `--tactile-image-layout current_lr`。LIBERO 的默认传感器为 `gsmini_left/gsmini_right`，xArm 为 `xense_left/xense_right`。
 
 LIBERO 在 `--task-domain libero` 下默认选择 `libero_goal`、任务 1、`diffik`。将 `HDF5_TRAJ_SOURCE_DIR` 指向 LIBERO assembled 轨迹，`--hdf5-folder` 或 `TACMANIP_HDF5_FOLDER` 指向要读取的 reset 目录。另需准备对应物体 USD，默认目录为 `benchmarks/datasets/libero/USD`，可用 `LIBERO_ASSETS_DATA_DIR` 指定。物体之外还要放置场景使用的桌子，例如 `libero_goal` 需要 `kitchen_table/kitchen_table.usd`。仓库的锁定资产包覆盖 xArm 入篮任务。
+
+OpenPI 闭环控制使用仿真接触反力 `gripper_net_force`。Xense 指尖力估计器用于 20 Hz 二值夹爪回放，输出的 SDK 等效力不参与闭环控制。
 
 Pick and Place 仿真的 `hybrid` 和 `hybrid_tactile` 默认开启力对齐。单任务和批量评测都按当前任务选系数，将观测投到训练坐标，将预测恢复成左指 +Fz、右指 −Fz。使用原始力训练的权重可传 `--force-alignment none`。单任务需要按另一训练任务的系数对齐时，可显式指定 `--force-alignment-task-id`。LIBERO、纯位置控制及 `--abs7d` 模式默认关闭。
 

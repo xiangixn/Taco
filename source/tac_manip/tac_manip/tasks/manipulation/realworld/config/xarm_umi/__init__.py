@@ -9,6 +9,8 @@ from .realworld_env_cfg import (
     XarmUmiRealWorldPickAndPlaceJointTactileEnvCfg,
     XarmUmiRealWorldPickAndPlacePositionTactileEnvCfg,
     XarmUmiRealWorldPickAndPlaceTactileEnvCfg,
+    XarmUmiRealWorldRealPlusJointTactileEnvCfg,
+    XarmUmiRealWorldRealPlusTactileEnvCfg,
 )
 
 ##
@@ -83,5 +85,19 @@ gym.register(
     kwargs={
         "env_cfg_entry_point": XarmUmiRealWorldPickAndPlaceJointTactileEnvCfg,
     },
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Isaac-RealWorld-RealPlus-XarmUmi-IK-Camera-Tactile-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    kwargs={"env_cfg_entry_point": XarmUmiRealWorldRealPlusTactileEnvCfg},
+    disable_env_checker=True,
+)
+
+gym.register(
+    id="Isaac-RealWorld-RealPlus-XarmUmi-Joint-Camera-Tactile-v0",
+    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    kwargs={"env_cfg_entry_point": XarmUmiRealWorldRealPlusJointTactileEnvCfg},
     disable_env_checker=True,
 )

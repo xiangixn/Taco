@@ -67,7 +67,8 @@ REPLAY_FORCE_PLOT_ROOT = _PROJECT_ROOT / "benchmarks" / "datasets" / "realworld"
 DEFAULT_OUTPUT_ROOT = Path("/home/hkust/tactile_umi/dataset/xx_leroobot")
 DEFAULT_TASK_NAME = "pick_and_place_realworld_replayed_tabero"
 DEFAULT_TACTILE_SENSORS = ("xense_left", "xense_right")
-DEFAULT_TACTILE_OUTPUT_TYPE = "markers_rgb"
+DEFAULT_TACTILE_OUTPUT_TYPE = "auto"
+XENSE_FORCE_CHANNEL = "gripper_sdk_force_estimate_N"
 TASK_DESCRIPTION_BY_TASK_ID: dict[int, str] = {
     0: "Firmly pick up the Vitasoy and put it into the basket.",
     1: "Gently pick up the Vitasoy and put it into the basket.",
@@ -103,6 +104,8 @@ class ConvertConfig:
 
     def __post_init__(self) -> None:
         self.tactile_image_layout = canonical_tactile_image_layout(self.tactile_image_layout)
+        if self.task_suite == "real_plus" and self.task_name == DEFAULT_TASK_NAME:
+            self.task_name = "real_plus_realworld_replayed_tabero"
 
     @property
     def output_path(self) -> Path:
@@ -129,7 +132,11 @@ def parse_args() -> ConvertConfig:
     parser.add_argument("--force-history-len", type=int, default=FORCE_HISTORY_LEN)
     parser.add_argument("--marker-history-len", type=int, default=MARKER_HISTORY_LEN)
     parser.add_argument("--tactile-sensors", nargs=2, default=list(DEFAULT_TACTILE_SENSORS))
-    parser.add_argument("--tactile-output-type", default=DEFAULT_TACTILE_OUTPUT_TYPE)
+    parser.add_argument(
+        "--tactile-output-type",
+        default=DEFAULT_TACTILE_OUTPUT_TYPE,
+        help="Auto selects tactile_rgb for both fingers, falling back to markers_rgb for older recordings.",
+    )
     parser.add_argument(
         "--tactile-image-layout",
         type=canonical_tactile_image_layout,
@@ -170,12 +177,12 @@ def parse_args() -> ConvertConfig:
     )
     parser.add_argument(
         "--force-alignment",
-        choices=(FORCE_ALIGNMENT_PICK_AND_PLACE,),
+        choices=(FORCE_ALIGNMENT_PICK_AND_PLACE, "raw", "xense"),
         default=None,
         help=(
-            f"Optional replay-to-real XYZ force alignment. {FORCE_ALIGNMENT_PICK_AND_PLACE} applies the fixed "
-            "tanh(0.45), 15%%-capped, norm-preserving directional residual. "
-            "Default: preserve raw simulated XYZ force."
+            "Default: prefer the Xense force estimator on standard replays. Use physical forces when estimates "
+            "are unavailable or the dataset uses a task registry. Explicit xense requires estimates, raw uses "
+            f"physical forces, and {FORCE_ALIGNMENT_PICK_AND_PLACE} applies the legacy task-specific mapping."
         ),
     )
     args = parser.parse_args()
@@ -244,7 +251,7 @@ def _iter_replayed_hdf5_files(config: ConvertConfig) -> list[tuple[int, Path]]:
         task_id = _task_id_from_replayed_hdf5(path, config.task_suite)
         if config.task_ids is not None and task_id not in set(config.task_ids):
             continue
-        _task_description_for_task_id(task_id)
+        _conversion_task_description(config, task_id)
         files.append((task_id, path))
     if not files:
         raise RuntimeError(f"No replayed HDF5 files found in {config.hdf5_folder} for suite {config.task_suite!r}")
@@ -254,6 +261,13 @@ def _iter_replayed_hdf5_files(config: ConvertConfig) -> list[tuple[int, Path]]:
 def _conversion_task_description(config: ConvertConfig, task_id: int) -> str:
     if config.registry_tasks:
         return config.registry_tasks[task_id]["language_instruction"]
+    if config.task_suite == "real_plus":
+        path = _PROJECT_ROOT / "benchmarks/datasets/realworld/config/real_plus.json"
+        tasks = json.loads(path.read_text(encoding="utf-8"))["tasks"]
+        for task in tasks:
+            if task["task_id"] == task_id:
+                return task["language_instruction"]
+        raise ValueError(f"Unknown real_plus task {task_id}")
     return _task_description_for_task_id(task_id)
 
 
@@ -346,7 +360,7 @@ def _force6_for_conversion(
     gripper_position: np.ndarray,
 ) -> np.ndarray:
     raw_force = np.asarray(force6, dtype=np.float32)
-    if force_alignment is None:
+    if force_alignment in (None, "raw"):
         return raw_force.copy()
     if force_alignment == FORCE_ALIGNMENT_PICK_AND_PLACE:
         baseline = _open_force_baseline(raw_force, gripper_position)
@@ -654,8 +668,17 @@ def _load_tactile_frames(
     tactile_output_type: str,
     target_len: int,
     task_label: str | None = None,
+    source_info: dict | None = None,
 ) -> dict[str, list[np.ndarray]]:
     task_video_root = video_root / (task_label or f"{task_suite}_task{task_id}")
+    if tactile_output_type == "auto":
+        # Resolve both sensors together. A partial RGB export is an error.
+        rgb_files = [task_video_root / "tactile_outputs" / f"{trajectory_id}_{side}_tactile_rgb.mp4"
+                     for side in tactile_sensors]
+        tactile_output_type = "tactile_rgb" if any(p.is_file() for p in rgb_files) else "markers_rgb"
+    if source_info is not None:
+        source_info["tactile_output_type"] = tactile_output_type
+    print(f"  [tactile image] {tactile_output_type}")
     search_dirs = [task_video_root / "tactile_outputs"]
     if tactile_output_type == "markers_rgb":
         search_dirs.insert(0, task_video_root / "marker_outputs")
@@ -789,6 +812,7 @@ def _combine_trajectory(
     task_id: int,
     trajectory_id: str,
     trajectory: h5py.Group,
+    source_info: dict | None = None,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray | list[np.ndarray]]]:
     obs = trajectory["obs"]
     states, current_actions, force6 = _build_state_and_current_actions(
@@ -797,12 +821,27 @@ def _combine_trajectory(
         gripper_net_force=np.asarray(obs["gripper_net_force"]),
     )
     raw_force6 = force6.copy()
-    force6 = _force6_for_conversion(
-        force6,
-        task_id=task_id,
-        force_alignment=config.force_alignment,
-        gripper_position=np.asarray(obs["gripper_pos"], dtype=np.float32).mean(axis=1),
+    # The calibrated channel is already in SDK coordinates. Never project it a second time.
+    use_xense = config.force_alignment == "xense" or (
+        config.force_alignment is None and not config.registry_tasks and XENSE_FORCE_CHANNEL in obs
     )
+    if use_xense:
+        if XENSE_FORCE_CHANNEL not in obs:
+            raise ValueError(f"{trajectory.name} has no Xense estimates (obs/{XENSE_FORCE_CHANNEL})")
+        force6 = _force6_from_gripper_net_force(np.asarray(obs[XENSE_FORCE_CHANNEL]))
+        if force6.shape != raw_force6.shape or not np.isfinite(force6).all():
+            raise ValueError(f"Invalid Xense force track in {trajectory.name}")
+    else:
+        force6 = _force6_for_conversion(
+            force6,
+            task_id=task_id,
+            force_alignment=config.force_alignment,
+            gripper_position=np.asarray(obs["gripper_pos"], dtype=np.float32).mean(axis=1),
+        )
+    force_channel = XENSE_FORCE_CHANNEL if use_xense else "gripper_net_force"
+    if source_info is not None:
+        source_info["force_channel"] = force_channel
+    print(f"  [force] {force_channel}")
     current_actions[:, 7:13] = force6
     target_len = int(states.shape[0])
 
@@ -821,6 +860,7 @@ def _combine_trajectory(
         trajectory_id=trajectory_id,
         tactile_sensors=config.tactile_sensors,
         tactile_output_type=config.tactile_output_type,
+        source_info=source_info,
         target_len=target_len,
         task_label=_conversion_task_label(config, task_id),
     )
@@ -880,7 +920,9 @@ def _combine_trajectory(
     }
     if config.save_force_plots:
         hdf5_demo_name = trajectory.name.rsplit("/", 1)[-1]
-        if config.force_alignment == FORCE_ALIGNMENT_PICK_AND_PLACE:
+        if use_xense:
+            force_mode = "Xense SDK-equivalent XYZ"
+        elif config.force_alignment == FORCE_ALIGNMENT_PICK_AND_PLACE:
             force_mode = (
                 f"{FORCE_ALIGNMENT_PICK_AND_PLACE}: tanh width={PICK_AND_PLACE_TANH_WIDTH:g}, "
                 f"direction cap={PICK_AND_PLACE_DIRECTION_CAP:.0%}, norm preserved"
@@ -972,16 +1014,16 @@ def convert_dataset(config: ConvertConfig) -> Path:
                     f"direction_cap={PICK_AND_PLACE_DIRECTION_CAP:.0%}, "
                     "rank-1 norm preserved (actions + tactile_gripper_force)"
                 )
-            else:
-                print("  [force] using raw simulated XYZ force")
             for demo_name in demo_names_to_convert:
                 video_demo_name = video_demo_by_hdf5_demo[demo_name]
                 print(f"  [mapping] HDF5 {demo_name} -> videos {video_demo_name}")
+                source_info = {}
                 actions, states, frame_data = _combine_trajectory(
                     config=config,
                     task_id=task_id,
                     trajectory_id=video_demo_name,
                     trajectory=data_group[demo_name],
+                    source_info=source_info,
                 )
 
                 episode_index = len(episode_lengths)
@@ -1017,6 +1059,7 @@ def convert_dataset(config: ConvertConfig) -> Path:
                             damping=float(source_group.attrs["gripper_damping"]),
                             native_success=bool(source_group.attrs["success"]),
                             frames=episode_length,
+                            **source_info,
                         )
                     )
                 print(f"  [saved] HDF5 {demo_name} + videos {video_demo_name}: frames={actions.shape[0]}")
@@ -1035,15 +1078,21 @@ def convert_dataset(config: ConvertConfig) -> Path:
         marker_history_len=config.marker_history_len,
     )
     if config.registry_tasks:
+        tactile_types = {episode["tactile_output_type"] for episode in source_episodes}
+        force_alignment = config.force_alignment or "raw"
         manifest = dict(
             source_registry=str(config.hdf5_folder / "task_registry.json"),
-            force_alignment=config.force_alignment,
-            force_units="N",
-            force_frame="original simulated sensor-local XYZ",
+            force_alignment=force_alignment,
+            force_units="SDK-equivalent N" if force_alignment == "xense" else "N",
+            force_frame={
+                "xense": "SDK XYZ",
+                "raw": "original simulated sensor-local XYZ",
+                FORCE_ALIGNMENT_PICK_AND_PLACE: "Pick and Place training XYZ",
+            }[force_alignment],
             force_order=["left_x", "left_y", "left_z", "right_x", "right_y", "right_z"],
             force_history=f"{config.force_history_len} current-and-past frames, first frame repeated for initial padding",
             actions="reference converter semantics: next-frame measured state7 + force6; repeat final frame",
-            tactile_output_type=config.tactile_output_type,
+            tactile_output_type=next(iter(tactile_types)) if len(tactile_types) == 1 else "mixed",
             tactile_image_layout=config.tactile_image_layout,
             episodes=source_episodes,
         )

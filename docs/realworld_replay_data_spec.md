@@ -18,6 +18,7 @@
 - 任务域：realworld
 - 任务集合（`--task_suite`）：
   - `pick_and_place`（从 [pick_and_place.json](../benchmarks/datasets/realworld/config/pick_and_place.json) 读取场景和入篮目标。任务 0/1 对应维他奶、2/3 对应可乐、4/5 对应饼干，每组依次为 Firm/Gentle。）
+  - `real_plus` 的试管插架使用 [real_plus.json](../benchmarks/datasets/realworld/config/real_plus.json) 中的任务 3，任务 0 至 2 仅保留真机录制信息。
   - 入篮判定将目标物体的根位置变换到篮子坐标系，再检查是否落在篮内的 `placement_xy_bounds`。边界以缩放后的篮子 USD 内壁为准，沿篮子本地 X 轴为 `(-0.132, 0.125) m`，沿本地 Y 轴为 `(-0.047, 0.047) m`。各任务的高度和其他物体位姿限制仍同时生效。
   - 入篮 HDF5、视频目录和回放清单使用 `pick_and_place_task{task_id}_*` 前缀。独立抓取场景和增强试验配置使用 `gentle_grasp`。
 
@@ -41,7 +42,13 @@
 - `--limit_per_task 1` 为每个选中的任务读取排序后的第一个匹配 HDF5 文件。默认值 `0` 表示读取所有匹配文件。
 - 批量回放默认在 `benchmarks/datasets/replay/replay_<YYYYMMDD_HHMMSS>/` 下写入 `replayed_demos/` 和启用后的 `video_datasets/`、`force_plot_datasets/`。输出目录参数或对应环境变量可以覆盖这些默认值。
 
+### 触觉与力
+
+xArm UMI 默认启用 [Xense 视触觉仿真](tactile.md)。在上述入篮和试管任务中，20 Hz 绝对末端位姿与二值夹爪指令的回放会自动估计左右指的 SDK 等效力。导出 HDF5 时，`obs/gripper_sdk_force_estimate_N` 的形状为 `(T, 1, 2, 3)`，`obs/physx_pad_force_N` 的形状为 `(T, 2, 3)`。两者的最后两维依次是左右指和 XYZ。标准 LeRobot 转换优先读取估计值，保留物理力可选 `--force-alignment raw`。
+
 ### 视频目录（可选）
+
+- 传入 `--video` 且没有指定相机或传感器列表时，默认保存第三视角、腕部相机和左右指 `tactile_rgb`。
 
 - 单任务直接运行时，带 `--video` 需设置 `OUTPUT_REPLAYED_VIDEOS_DIR`。批量模式会把视频目录传给回放进程。
 

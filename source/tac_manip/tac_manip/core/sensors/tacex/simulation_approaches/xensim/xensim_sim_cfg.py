@@ -14,6 +14,8 @@ class XenSimSimulatorCfg(GelSightSimulatorCfg):
     # Auto-resolved from xensim wheel (g1-ws_table.npz / g1-ws.npz) when empty.
     calibrate_file: str = ""
     fem_file: str = ""
+    use_reference_ink: bool = False
+    """Transport the Xense factory print with the FEM mesh instead of drawing synthetic dots."""
 
     # --- XenSim FEM dimensions ---
     depth_size: tuple = (100, 175)
@@ -52,11 +54,14 @@ class XenSimSimulatorCfg(GelSightSimulatorCfg):
     marker_mm_to_pixel: float = 19.58
     """mm-to-pixel scaling for converting XenSim 3D marker coords to 2D image coords."""
 
+    use_pad_compliance: bool = False
+    """Use a soft saturation model for deep overlaps on a compliant mount."""
+
     use_depth_centroid_pose: bool = True
-    """Estimate obj_pose from the contact depth centroid before calling FemSensor.step."""
+    """Estimate lateral motion from overlapping contact patches, excluding growth and erosion."""
 
     object_pose_contact_threshold_mm: float = -0.02
-    """Depth threshold selecting pixels for centroid obj_pose only; it does not control RGB composition."""
+    """Depth threshold for tracking and detecting complete separation before FEM."""
 
     # --- Device ---
     device: str = "cuda"

@@ -1,6 +1,6 @@
 {
   "task_suite_name": "real_plus",
-  "total_tasks": 3,
+  "total_tasks": 4,
   "tasks": [
     {
       "task_id": 0,
@@ -16,6 +16,202 @@
       "task_id": 2,
       "task_name": "swipe_card",
       "language_instruction": "Swipe the card through the card reader."
+    },
+    {
+      "task_id": 3,
+      "task_name": "insert_tube",
+      "object_name": "tube",
+      "language_instruction": "Pick up the capped tube and insert it upright into the second hole from the left.",
+      "goals": [
+        {
+          "relationship": "inserted",
+          "ref_obj": "tube",
+          "target": "rack",
+          "hole_xy": [
+            -0.023,
+            0
+          ],
+          "rack_height": 0.054,
+          "floor": 0.003,
+          "clearance": 0.00225,
+          "unchanged_objects": [
+            "rack"
+          ],
+          "position_tolerance": 0.0009,
+          "orientation_tolerance": 0.009
+        }
+      ],
+      "workspace_name": "table",
+      "fixtures": {
+        "main_table": {
+          "type": "table",
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "initial_pose": [
+            0,
+            0,
+            0.709
+          ]
+        }
+      },
+      "robot_base_pos": [
+        -0.5,
+        0,
+        0.728
+      ],
+      "robot_base_ori": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "problem_name": "realworld_tabletop_manipulation",
+      "obj_of_interest": [
+        "tube"
+      ],
+      "targets": [
+        "tube"
+      ],
+      "tactile_targets": [
+        "tube"
+      ],
+      "objects": {
+        "tube": {
+          "type": "Tube",
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "initial_region": "tube_start",
+          "rigid_body": {
+            "max_depenetration_velocity": 0.2,
+            "max_linear_velocity": 1.8,
+            "max_angular_velocity": 18,
+            "solver_velocity_iteration_count": 4,
+            "linear_damping": 0
+          }
+        },
+        "rack": {
+          "type": "Rack",
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "initial_region": "rack_start"
+        }
+      },
+      "regions": {
+        "tube_start": {
+          "pose_range": {
+            "x": [
+              -0.047,
+              -0.047
+            ],
+            "y": [
+              -0.058,
+              -0.058
+            ],
+            "z": [
+              0.7092,
+              0.7092
+            ],
+            "roll": [
+              0,
+              0
+            ],
+            "pitch": [
+              0,
+              0
+            ],
+            "yaw": [
+              0,
+              0
+            ]
+          }
+        },
+        "rack_start": {
+          "pose_range": {
+            "x": [
+              -0.027,
+              -0.027
+            ],
+            "y": [
+              0.11,
+              0.11
+            ],
+            "z": [
+              0.709,
+              0.709
+            ],
+            "roll": [
+              0,
+              0
+            ],
+            "pitch": [
+              0,
+              0
+            ],
+            "yaw": [
+              1.5707963267948966,
+              1.5707963267948966
+            ]
+          }
+        }
+      },
+      "arm": {
+        "stiffness": 680,
+        "damping": 90
+      },
+      "gripper": {
+        "stiffness": 415,
+        "damping": 62,
+        "velocity_limit_sim": 0.15
+      },
+      "physics_hz": 180,
+      "props": {
+        "solid_rim": true,
+        "floor_friction": 0.085,
+        "base_thickness": 0.015,
+        "foot_radius": 0.0045,
+        "tube_height": 0.11,
+        "tube_diameter": 0.0325,
+        "cap_diameter": 0.0395,
+        "cap_height": 0.018,
+        "hole_diameter": 0.037,
+        "pitch": 0.046,
+        "rack_height": 0.054,
+        "plate_thickness": 0.003,
+        "mass": 0.019,
+        "static_friction": 1.4,
+        "dynamic_friction": 1.2,
+        "rack_friction": 0.065,
+        "angular_damping": 2.5,
+        "contact_offset": 0.0004,
+        "friction_combine": "average",
+        "opacity": 0.42,
+        "floor_combine": "min",
+        "rack_flex": {
+          "mount": {
+            "travel": 0.0006,
+            "yaw_deg": 0.48,
+            "stiffness": 9000,
+            "damping": 50,
+            "yaw_stiffness": 25,
+            "yaw_damping": 0.11
+          },
+          "stiffness": 1100,
+          "damping": 9,
+          "travel": 0.003,
+          "contact_stiffness": 6200,
+          "contact_damping": 13
+        }
+      },
+      "object_label": "tube"
     }
   ]
 }

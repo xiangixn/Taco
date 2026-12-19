@@ -109,7 +109,7 @@ def setup_task_objects(task_suite, task_id, customized_file_paths: bool = False)
             print(f"[ERROR] Task ID {task_id} not found in {task_suite}.")
             return
 
-    elif task_suite in {"gentle_grasp", "pick_and_place"}:
+    elif task_suite in {"gentle_grasp", "pick_and_place", "real_plus"}:
         os.environ["REALWORLD_TASK_SUITE"] = task_suite
         os.environ["REALWORLD_TASK_ID"] = str(task_id)
         os.environ["TASK_SUITE"] = task_suite

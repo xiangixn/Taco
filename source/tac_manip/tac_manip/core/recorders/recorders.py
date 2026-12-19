@@ -73,14 +73,10 @@ def quat2axisangle_torch(quat: torch.Tensor) -> torch.Tensor:
     # Compute denominator
     den = torch.sqrt(torch.clamp(1.0 - q0 * q0, min=1e-8))
 
-    # Handle near-zero rotation case
-    mask = den < 1e-6
-    axis_angle = torch.zeros_like(quat[:, 1:4])
-
-    # Compute axis-angle for non-zero rotations
+    # Keep the singleton axis for broadcasting each angle over its own XYZ.
+    # Boolean indexing the entire [N, 1] tensor would flatten it to [N].
     angle = 2.0 * torch.acos(q0)
-    axis_angle[~mask.squeeze(-1)] = (quat[~mask.squeeze(-1), 1:4] * angle[~mask]) / den[~mask]
-
+    axis_angle = torch.where(den < 1e-6, 0.0, (quat[:, 1:4] * angle) / den)
     return axis_angle
 
 

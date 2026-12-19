@@ -150,14 +150,18 @@ python scripts/tools/replay/replay_demos.py \
 
 ---
 
-### `replay_realworld.py` · Taco 入篮回放
+### `replay_realworld.py` · Taco 真机轨迹回放
+
+xArm UMI 默认使用 [Xense 视触觉仿真](../../docs/tactile.md)。安装 XenSim 后，加 `--video` 即可导出第三视角、腕部相机和左右指触觉 RGB（`tactile_rgb`）。需要切换到 Taxim/FOTS 时传 `--tactile_backend taxim_fots`。
+
+用 20 Hz 末端位姿轨迹和夹爪二值开合指令回放牛奶、可乐、饼干盒和试管时，默认启用 Xense 指尖力估计器。试管插架用 `--task_suite real_plus --task_id 3`，`pick_and_place` 的任务 3 是轻抓可乐。
 
 批处理用 `--task_ids` 选择任务，默认读取仓库里的 `benchmarks/datasets/realworld/assembled_hdf5`。同一任务有多个文件时按文件名排序，`--limit_per_task 1` 取第一个文件并回放其中的所有 demo。
 
 ```bash
 python scripts/tools/replay/replay_realworld.py \
   --task_suite pick_and_place --task_ids 0 --limit_per_task 1 \
-  --video --tactile_output_types markers_rgb tactile_rgb
+  --video
 ```
 
 单文件模式用 `--task_id` 和 `--dataset_file`。默认按 `--action_type eef` 把 7 维 XYZ、Euler XYZ、夹爪转换为 8 维 IK 输入；7 个关节角加夹爪的轨迹用 `--action_type joint`。省略文件名时，`--replay_source` 选择输入目录，默认值为 `assembled`。若同一任务匹配多个文件，显式给出文件名。单文件模式用 `--dump_data` 导出成功 episode，批处理自动导出。
@@ -213,54 +217,6 @@ python scripts/tools/data/lerobot_viewer.py \
   --image_keys image wrist_image tactile_image \
   --value_keys actions state tactile_gripper_force \
   --export_mp4 ./preview.mp4
-```
-
----
-
-### `force_debug_playground.py`（键盘/VR 遥操作 + 局部力调试）
-
-调试器控制仿真机器人，从 `obs["policy"]["gripper_net_force"]` 读取左右指局部力 `(2,3)`，可打印、绘图或保存。
-- **任务域**：`--task_domain` 支持 `libero / realworld`。
-- **夹爪模式**：`--gripper_mode binary | position`。在 `realworld + position` 下会自动选择 `Position-Tactile` 环境。
-- **控制来源**：
-  - `keyboard`（默认）：保持原键盘控制，Position 夹爪使用 `O/P`。
-  - `vr`：Quest 控制仿真机械臂，键盘 `O/P` 控制仿真夹爪，不访问实体串口。
-  - `vr_hardware`：Quest 控制仿真机械臂，实体 DM4310 的位置同步到仿真夹爪。
-
-键盘调试可在窗口中操作，也可加 `--headless --max_steps 4 --save_npz forces.npz` 采样四步双侧指力。
-
-```bash
-python scripts/tools/debug/force_debug_playground.py \
-  --robot xarm_umi \
-  --task_domain realworld \
-  --task_suite pick_and_place \
-  --gripper_mode position
-```
-
-纯 VR 模式：
-
-```bash
-python scripts/tools/debug/force_debug_playground.py \
-  --robot xarm_umi \
-  --task_domain realworld \
-  --task_suite pick_and_place \
-  --gripper_mode position \
-  --control_source vr
-```
-
-`vr` 和 `vr_hardware` 需要可导入的 `quest_pose` 驱动和实时位姿流。确认移动手柄时位姿在更新，连接中断时旧驱动可能继续返回最后一帧。
-
-VR + 实体夹爪模式还需要 DM4310 驱动、控制器和与设备匹配的两个串口：
-
-```bash
-python scripts/tools/debug/force_debug_playground.py \
-  --robot xarm_umi \
-  --task_domain realworld \
-  --task_suite pick_and_place \
-  --gripper_mode position \
-  --control_source vr_hardware \
-  --motor_port /dev/ttyACM0 \
-  --servo_port /dev/ttyUSB0
 ```
 
 ---

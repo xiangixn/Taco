@@ -1,45 +1,52 @@
-# TacManip Tactile Simulation
+# Xense 视触觉仿真
 
-本文档是 TacManip 触觉仿真的统一说明，覆盖触觉模拟方案、XENSE 传感器、关键参数、原理、迁移检查和 XenSim FEM 后端的安装/调试说明。
-
-当前 realworld 任务默认使用 XENSE 传感器和 `taxim_fots` 后端。XenSim 作为可选 FEM 后端，需要额外安装 `xensim` wheel。
+RealWorld 的 xArm UMI 默认用 XenSim 生成左右指触觉 RGB。用 `scripts/tools/replay/replay_realworld.py` 回放下表任务时，20 Hz 绝对末端位姿加二值开合指令会自动启用 **Xense 指尖力估计器**。输入动作是八维的，依次为 XYZ、四元数 WXYZ 和开合指令。
 
 ## 1. 总览
 
 ### 1.1 支持的模拟方案
 
-TacManip 当前围绕 XENSE 触觉传感器支持两套后端：
+| 后端 | 使用方式 | 图像与墨点 |
+| --- | --- | --- |
+| `xensim`（默认） | 有限元仿真，需单独安装 XenSim | `tactile_rgb`、`marker_motion`、`markers_rgb` |
+| `taxim_fots`（可选） | 使用仓库内的 Taxim 和 FOTS 实现 | `tactile_rgb`、`marker_motion`、`markers_rgb` |
 
-| 后端 | 默认 | 输出 | 力来源 | 适用场景 |
-| --- | --- | --- | --- | --- |
-| `taxim_fots` | 是 | `tactile_rgb`、`marker_motion`、`markers_rgb` | Isaac `ContactSensor` | 默认开发、回放、策略观测对齐 |
-| `xensim` | 否 | `tactile_rgb`、`marker_motion`、`markers_rgb`、`xensim_force` | XenSim per-node FEM force 聚合 | 需要 FEM 接触形变和节点力时 |
+| 物体 | `--task_suite` | `--task_id` |
+| --- | --- | --- |
+| 牛奶 | pick_and_place | 0 / 1 |
+| 可乐 | pick_and_place | 2 / 3 |
+| 饼干盒 | pick_and_place | 4 / 5 |
+| 试管插架 | real_plus | 3 |
 
-选择方式：
+入篮任务每一对编号依次对应 Firm 和 Gentle。试管沿用 `real_plus.json` 的任务 3。
+
+#### 回放试管
+
+在 Taco 根目录运行，使用已安装 Isaac Lab 和 XenSim 的 Python 环境。
 
 ```bash
-# 默认就是 taxim_fots
-python scripts/tools/debug/force_debug_playground.py --tactile_backend taxim_fots
-
-# 使用 XenSim FEM 后端
-python scripts/tools/debug/force_debug_playground.py --tactile_backend xensim
+export PYTHONPATH="$PWD/source/tac_manip:$PWD:${PYTHONPATH:-}"
+export HDF5_TRAJ_SOURCE_DIR="$PWD/benchmarks/datasets/realworld/assembled_hdf5"
+run=$(mktemp -d)
+export OUTPUT_REPLAYED_VIDEOS_DIR="$run/video"
+python scripts/tools/replay/replay_realworld.py --task_suite real_plus --task_id 3 --demo_id 3 \
+  --headless --video --dump_data --output_file "$run/real_plus_task3_tube_replayed_demo.hdf5"
+echo "$run"
 ```
 
-支持该参数的入口脚本包括：
+这条命令回放 36 条记录中的第 4 条。试管资产在 `assets/real_plus/`，物理计算默认使用 CPU。加 `--video` 会用 RTX 显卡导出第三视角、腕部相机和左右指触觉 RGB（`tactile_rgb`）四路视频。只跑物理时，保留 `--headless`，把 `--video --dump_data --output_file ...` 换成 `--physics_only`。
 
-- `scripts/tools/debug/force_debug_playground.py`（支持 `keyboard / vr / vr_hardware`）
-- `scripts/tools/replay/replay_realworld.py`
+牛奶、可乐和饼干盒按单次抓取分文件保存。选好任务后，用 `--dataset_file` 指定一条 HDF5，传 `--demo_id 0`。
 
-任务配置中最终通过环境变量选择：
+- 回放默认使用 `xensim`。需要带运动标记的图像时传 `--tactile_output_type markers_rgb`，切换到 Taxim/FOTS 时传 `--tactile_backend taxim_fots`。只想关闭指尖力估计时设置 `TACO_SDK_ESTIMATE=0`。
+- 标准 LeRobot 转换优先读取触觉 RGB 和指尖力估计值。旧记录缺少这些通道时，分别回退到墨点图和物理力。`--force-alignment xense` 要求有估计值，缺失就报错。`--force-alignment raw` 读取物理力。试管用 `--task-suite real_plus`。替换物体的增强数据默认使用物理力。
+- [OpenPI 仿真](../benchmarks/openpi/README.md)的 RealWorld 策略输入和预览默认使用触觉 RGB。闭环使用原有控制力通道和所选的方向映射。
 
-```text
-TACTILE_BACKEND={taxim_fots,xensim}
-```
-
-默认值在 `source/tac_manip/tac_manip/tasks/manipulation/realworld/config/xarm_umi/realworld_env_cfg.py` 中是 `taxim_fots`。
+直接创建仿真环境时，可用 `TACTILE_BACKEND=taxim_fots` 切换后端。回放命令行显式传入的 `--tactile_backend` 优先。
 
 ### 1.2 核心代码入口
 
+- Xense 指尖力估计器见 `source/tac_manip/tac_manip/core/sensors/tacex/xense_force.py`，四份权重在同级 `models/xense_force/`。
 - XENSE 共享标定：`source/tac_manip/tac_manip/assets/sensors/xense/xense_calibration.py`
 - XENSE Taxim+FOTS 资产配置：`source/tac_manip/tac_manip/assets/sensors/xense/xense_taxim_fots.py`
 - XENSE XenSim 资产配置：`source/tac_manip/tac_manip/assets/sensors/xense/xense_xensim.py`
@@ -92,13 +99,13 @@ python -m pip install -e source/tac_manip
 - `psutil`
 - `nvidia-ml-py`
 - `pre-commit`
-- `torch_scatter`，当前指向 PyTorch 2.8 + CUDA 12.8 的 wheel
+- `torch_scatter`，当前指向 PyTorch 2.7 + CUDA 12.8 的 wheel
 
 TacManip 本身依赖 Isaac Sim / Isaac Lab 提供的 `torch`、`torchvision`、相机和传感器 API。触觉仿真还会使用 `numpy`、`cv2` 等库，这些通常已在 Isaac 环境或相关依赖中提供。
 
 ### 2.2 Taxim+FOTS 后端安装要求
 
-`taxim_fots` 是默认后端，不需要安装 XenSim。它使用仓库内的 Taxim/FOTS 实现：
+`taxim_fots` 是可选后端，不需要安装 XenSim。它使用仓库内的 Taxim/FOTS 实现：
 
 - Taxim：`tac_manip.core.sensors.tacex.simulation_approaches.gpu_taxim`
 - FOTS：`tac_manip.core.sensors.tacex.simulation_approaches.fots`
@@ -106,8 +113,8 @@ TacManip 本身依赖 Isaac Sim / Isaac Lab 提供的 `torch`、`torchvision`、
 需要确保 XENSE 标定文件存在：
 
 ```text
-source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG000869
-source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG000165
+source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG001939
+source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG001940
 ```
 
 每个标定目录应至少包含：
@@ -120,7 +127,7 @@ source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG000165
 
 ### 2.3 XenSim 后端安装要求
 
-`xensim` 是可选后端。TacManip 不在 `setup.py` 中自动安装它，只有在选择 `TACTILE_BACKEND=xensim` 并初始化 `XenSimSimulator` 时才会懒加载：
+`xensim` 是 RealWorld 的默认后端。TacManip 不在 `setup.py` 中自动安装它，只有在选择 `TACTILE_BACKEND=xensim` 并初始化 `XenSimSimulator` 时才会懒加载：
 
 ```python
 from xensim.core import FemSensor, make_transform
@@ -144,7 +151,7 @@ print("xensim import ok")
 PY
 ```
 
-XenSim wheel 需要包含 FEM 资产：
+XenSim wheel 中的 FEM 网格和通用参考表如下。当前 Xense 运行时只从 wheel 读取网格，两侧参考表由项目资产提供。
 
 ```text
 xensim/assets/fem/g1-ws_table.npz
@@ -160,7 +167,7 @@ XenSimSimulatorCfg(
 )
 ```
 
-XenSim 当前是 CPU / numpy 单实例求解。TacManip 会为每个 env 创建一个 `FemSensor`，多 env 时顺序循环，适合回放和评估；大规模 RL 训练可能较慢。
+TacManip 会为每个 env 创建一个 `FemSensor`，多 env 时顺序循环，适合回放和评估；大规模 RL 训练可能较慢。
 
 ## 3. 传感器：XENSE
 
@@ -188,7 +195,7 @@ XENSE 当前挂载在 UMI 夹爪的 tactile pad 上。realworld 配置中使用�
 
 ### 3.2 相机参数
 
-相机 profile 只在 `xense_sensor.py` 中维护，避免环境配置和传感器配置重复定义。
+以下是 `xense_sensor.py` 中的基础配置。默认 XenSim 启用 `align_pad_collision` 后，`_pad_camera_profile` 将左右相机的 `offset_pos` 分别改为 `(0, -0.0142, 0.03025)` 和 `(0, -0.0142, -0.02925)` 米，使光学范围超出碰撞面 0.10 mm，胶层厚度保持 2 mm。
 
 左侧：
 
@@ -198,7 +205,7 @@ XENSE 当前挂载在 UMI 夹爪的 tactile pad 上。realworld 配置中使用�
 - `focal_length`: `40.0`
 - `focus_distance`: `400.0`
 - `horizontal_aperture`: `20.955`
-- `clipping_range`: `(0.0305, 0.0325)`
+- `clipping_range`: `(0.03035, 0.03235)`
 
 右侧：
 
@@ -208,7 +215,7 @@ XENSE 当前挂载在 UMI 夹爪的 tactile pad 上。realworld 配置中使用�
 - `focal_length`: `40.0`
 - `focus_distance`: `400.0`
 - `horizontal_aperture`: `20.955`
-- `clipping_range`: `(0.0313, 0.0333)`
+- `clipping_range`: `(0.0306, 0.0326)`
 
 相机 resolution：
 
@@ -220,37 +227,37 @@ XENSE 当前挂载在 UMI 夹爪的 tactile pad 上。realworld 配置中使用�
 
 共享标定在 `xense_calibration.py` 中定义，同时供 Taxim+FOTS 和 XenSim 使用。
 
-左侧 `OG000869`：
+左侧 `OG001939`：
 
-- 标定目录：`source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG000869`
+- 标定目录：`source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG001939`
 - `f0_file_path`: `dataPack.npz`
 - `tactile_img_res`: `(400, 700)`
 - `gelpad_height`: `0.0020 m`
-- `gelpad_to_camera_min_distance`: `0.0305 m`
+- `gelpad_to_camera_min_distance`: `0.03035 m`
 - `input_color_format`: `rgb`
 - `marker_mm_to_pixel`: `19.58 px/mm`
 - marker grid: `11 x 20 = 220`
-- `x0`: `29.8 px`
-- `y0`: `50.0 px`
-- `dx`: `32.8 px`
-- `dy`: `31.75 px`
+- `x0`: `31.1983 px`
+- `y0`: `48.0891 px`
+- `dx`: `34.0288 px`
+- `dy`: `31.7009 px`
 
-右侧 `OG000165`：
+右侧 `OG001940`：
 
-- 标定目录：`source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG000165`
+- 标定目录：`source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs/OG001940`
 - `f0_file_path`: `dataPack.npz`
 - `tactile_img_res`: `(400, 700)`
 - `gelpad_height`: `0.0020 m`
-- `gelpad_to_camera_min_distance`: `0.0313 m`
+- `gelpad_to_camera_min_distance`: `0.0306 m`
 - `input_color_format`: `rgb`
 - `marker_mm_to_pixel`: `19.58 px/mm`
 - marker grid: `11 x 20 = 220`
-- `x0`: `31.95 px`
-- `y0`: `56.0 px`
-- `dx`: `33.7 px`
-- `dy`: `31.45 px`
+- `x0`: `29.6901 px`
+- `y0`: `47.9258 px`
+- `dx`: `33.8643 px`
+- `dy`: `31.7256 px`
 
-注意：`params.json` 中的 `pixmm=0.043261...` 对应约 `23.12 px/mm`。当前 TacManip 源码没有用它覆盖 FOTS / XenSim 的 marker scale，而是在共享标定中显式使用 `19.58 px/mm`。除非重新完成标定并同步验证 marker motion，否则不要只根据 `pixmm` 反推并替换 `marker_mm_to_pixel`。
+注意：`params.json` 中的 `pixmm=0.042918...` 对应约 `23.30 px/mm`。当前 TacManip 源码没有用它覆盖 FOTS / XenSim 的 marker scale，而是在共享标定中显式使用 `19.58 px/mm`。除非重新完成标定并同步验证 marker motion，否则不要只根据 `pixmm` 反推并替换 `marker_mm_to_pixel`。
 
 ### 3.4 几何参数
 
@@ -291,7 +298,7 @@ XENSE 左右两侧均使用：
 - `simulation_approach_class`: `TaximSimulator`
 - `calib_folder_path`: 对应左右 XENSE 标定目录
 - `gelpad_height`: `0.0020 m`
-- `gelpad_to_camera_min_distance`: 左 `0.0305 m`，右 `0.0313 m`
+- `gelpad_to_camera_min_distance`: 左 `0.03035 m`，右 `0.0306 m`
 - `with_shadow`: `False`
 - `input_color_format`: `rgb`
 - `swap_poly_rb`: `False`
@@ -390,20 +397,20 @@ y_j = y0 + j * dy
 - `num_markers_col`: `11`
 - `num_markers_row`: `20`
 - `num_markers`: `220`
-- `x0`: `29.8`
-- `y0`: `50.0`
-- `dx`: `32.8`
-- `dy`: `31.75`
+- `x0`: `31.1983`
+- `y0`: `48.0891`
+- `dx`: `34.0288`
+- `dy`: `31.7009`
 
 右侧：
 
 - `num_markers_col`: `11`
 - `num_markers_row`: `20`
 - `num_markers`: `220`
-- `x0`: `31.95`
-- `y0`: `56.0`
-- `dx`: `33.7`
-- `dy`: `31.45`
+- `x0`: `29.6901`
+- `y0`: `47.9258`
+- `dx`: `33.8643`
+- `dy`: `31.7256`
 
 ### 4.5 FOTS 原理要点
 
@@ -447,9 +454,10 @@ XenSim 用一个 `XenSimSimulator` 同时替代 Taxim 和 FOTS：
 
 ```text
 height_map
-  -> depth_to_xensim()
+  -> _depth_to_xensim()
+  -> _DepthContact.update()
   -> FemSensor.step()
-  -> FemSensor.get_image()  -> tactile_rgb
+  -> FemSensor.get_image() + XenseReference.render() -> tactile_rgb
   -> FemSensor.get_marker() -> marker_motion
   -> FemSensor.get_force()  -> xensim_force
 ```
@@ -476,27 +484,27 @@ height_map
 
 左侧：
 
-- `calibrate_file`: `.../OG000869/xensim_table.npz`，其 `ref` 已嵌入左侧真实无接触图
-- `gelpad_to_camera_min_distance`: `0.0305 m`
+- `calibrate_file`: `.../OG001939/xensim_table.npz`，其 `ref` 已嵌入左侧真实无接触图
+- `gelpad_to_camera_min_distance`: `0.03035 m`
 - marker grid: `20 rows x 11 cols = 220`
-- `marker_x0_pix`: `29.8`
-- `marker_y0_pix`: `50.0`
-- `marker_dx_pix`: `32.8`
-- `marker_dy_pix`: `31.75`
+- `marker_x0_pix`: `31.1983`
+- `marker_y0_pix`: `48.0891`
+- `marker_dx_pix`: `34.0288`
+- `marker_dy_pix`: `31.7009`
 - 传给 `FemSensor` 的 `marker_row_col`: `(20, 11)`
-- 传给 `FemSensor` 的 `marker_dx_dy_mm`: `(32.8 / 19.58, 31.75 / 19.58) ~= (1.675, 1.622) mm`
+- 传给 `FemSensor` 的 `marker_dx_dy_mm`: `(34.0288 / 19.58, 31.7009 / 19.58) ~= (1.738, 1.619) mm`
 
 右侧：
 
-- `calibrate_file`: `.../OG000165/xensim_table.npz`，其 `ref` 已嵌入右侧真实无接触图
-- `gelpad_to_camera_min_distance`: `0.0313 m`
+- `calibrate_file`: `.../OG001940/xensim_table.npz`，其 `ref` 已嵌入右侧真实无接触图
+- `gelpad_to_camera_min_distance`: `0.0306 m`
 - marker grid: `20 rows x 11 cols = 220`
-- `marker_x0_pix`: `31.95`
-- `marker_y0_pix`: `56.0`
-- `marker_dx_pix`: `33.7`
-- `marker_dy_pix`: `31.45`
+- `marker_x0_pix`: `29.6901`
+- `marker_y0_pix`: `47.9258`
+- `marker_dx_pix`: `33.8643`
+- `marker_dy_pix`: `31.7256`
 - 传给 `FemSensor` 的 `marker_row_col`: `(20, 11)`
-- 传给 `FemSensor` 的 `marker_dx_dy_mm`: `(33.7 / 19.58, 31.45 / 19.58) ~= (1.721, 1.606) mm`
+- 传给 `FemSensor` 的 `marker_dx_dy_mm`: `(33.8643 / 19.58, 31.7256 / 19.58) ~= (1.730, 1.620) mm`
 
 ### 5.3 深度转换
 
@@ -512,15 +520,13 @@ reference_no_contact_mm = (gelpad_to_camera_min_distance + gelpad_height) * 1000
 xensim_depth = height_map_mm - reference_no_contact_mm
 ```
 
-当 `height_map` 全零时，TacManip 将其视为 reset / no-contact 状态，传入全零 depth。
+当 `height_map` 全零时，深度转换先返回全零。随后 `_DepthContact.update()` 用 −0.02 mm 阈值判定接触。没有接触时，它向 FEM 传入 0.10 mm 的间隙并保留上一帧的切向位置，避免在松开瞬间把接触消失解释成反向滑移。
 
 `depth_size` 以 `(width, height)` 配置，但传给 `FemSensor.step()` 的 numpy 图像 shape 是 `(height, width)`。
 
 ### 5.4 RGB 输出
 
-XenSim RGB 运行时直接读取 `FemSensor.get_image()`，仅做输出类型、连续内存和目标分辨率归一化。左右 Xense 的真实无接触图已经写入各自 XenSim 标定表的 `ref` 字段，由 XenSim 原生渲染路径使用。
-
-运行时不再加载 Taxim 格式的 `f0` 做二次合成，也没有基于接触阈值的 mask 或接触/非接触区域硬切割。
+默认配置启用 `use_reference_ink` 和 `use_pad_compliance`。每侧使用各自 `xensim_table.npz` 中的空载参考图。初始化时，`XenseReference` 将参考图分成背景照明和墨点纹理两层。每帧先由 `FemSensor.get_image()` 触发渲染，再用光照变化和变形后的墨点纹理合成 `tactile_rgb`。这样背景上不会残留一套静止的墨点。
 
 ### 5.5 Marker motion 转换
 
@@ -538,9 +544,7 @@ TacManip 转换流程：
 4. Y 位移映射到图像 y：`-dy_mm * marker_mm_to_pixel`，因为图像 y 轴向下。
 5. 输出格式对齐 FOTS：`(num_envs, 2, 220, 2)`，dim 1 为 `[initial, current]`。
 
-图像层 FEM marker texture 与 `marker_rgb` 共用左右各自的 `XenseMarkerGridCfg`
-初始网格，因此 `x0/y0/dx/dy` 保持一致；`marker_texture_radius` 仅控制
-`tactile_rgb` 中 marker 点的半径。
+默认路径按左右指各自的实测墨点位置提取纹理，规则网格用于匹配。关闭 `use_reference_ink` 后，规则纹理才使用 `marker_texture_radius` 指定点半径。
 
 ### 5.6 Force 输出
 
@@ -554,46 +558,46 @@ TacManip sensor 输出：
 
 - `xensim_force`: `(num_envs, 700, 3)`, dtype `float32`
 
-Policy observation 中的 `gripper_net_force` 会在 `TACTILE_BACKEND=xensim` 时切换到 `mdp.xensim_net_force_data`：
+`mdp.xensim_net_force_data` 对每根手指的节点力求和，写入 `xensim_force_raw`。该值未标定，仅用于检查 FEM 输出。控制器从 `gripper_net_force` 读取物理反馈。
 
-```text
-xensim_force.sum(dim=1)
-  -> left/right stack
-  -> (num_envs, history_length, 2, 3)
-```
+PhysX 计算每根手指与物体之间的接触反力和摩擦力。估计器根据夹持位姿估算夹稳时的读数，再用当前指令、提起距离和两侧指垫反力逐帧修正，按左右指各自的接触强度平滑输出。它预测真机 SDK 的读数，不能当作独立测力计的实测值。控制器继续使用物理反馈。
 
-这样下游 observation key 和 shape 与 Taxim+FOTS 默认路径保持一致：
+| HDF5 中的观测 | 含义 |
+| --- | --- |
+| `obs/gripper_sdk_force_estimate_N` | Xense 指尖力估计值，按左、右各 XYZ 排列，压缩时两侧 Z 都为负 |
+| `obs/physx_pad_force_N` | 同帧 PhysX 指垫反力，单位 N，压缩时左 Z 正、右 Z 负 |
+| `obs/xensim_force_raw` | XenSim 未标定的节点合力，仅供诊断 |
 
-- Taxim+FOTS：`gripper_net_force` 来自 Isaac contact sensor。
-- XenSim：`gripper_net_force` 来自 XenSim per-node force 聚合。
+回放力图优先显示指尖力估计值。HDF5 保留对应的物体标签、权重摘要和单位。力和图像取自当前动作执行前的观测。新物体仍可生成触觉图，缺少匹配权重时沿用物理力。关节、连续位置和力位混合控制保留各自的反馈方式。
 
 ### 5.7 使用限制
 
 - XenSim 包需要单独安装，TacManip 不自动安装。
 - 运行时 FEM 文件 `g1-ws.npz` 默认来自 `xensim` wheel；左右参考表来自项目内各自的 `xensim_table.npz`。
-- wheel 中的 `g1-ws_table.npz` 是重新生成项目参考表时的基础输入；若缺失，需要通过 `--base-table` 指定。
+- 通用表 `g1-ws_table.npz` 与左右指的参考图不同。安装后应检查两侧的 `calibrate_file`。
 - `num_force_nodes=700` 必须和 FEM asset 返回的 force 节点数一致，不一致会直接报错。
 - 多 env 顺序执行，性能不适合大规模并行训练。
-- `use_depth_centroid_pose=True` 用 contact centroid 和 press depth 估计单个 `obj_pose`，这是近似方法，不等价于完整物体位姿追踪。
+- `use_depth_centroid_pose=True` 使用相邻帧接触区域变化近似切向运动，无法恢复完整物体位姿。
 
 ### 5.8 XenSim Xense 原生参考图标定
 
-在 `isaac5` 环境中运行生成脚本：
+按[资产说明](hf_assets.md)准备两侧标定目录。左侧为 `OG001939`，右侧为 `OG001940`，与 `xense_calibration.py` 中的配置一致。每侧的 `xensim_table.npz` 包含光学响应权重 `weights` 和空载参考图 `ref`，与指尖力估计器的物体权重分开存放。
+
+下面的命令只读检查两侧文件。
 
 ```bash
-conda activate isaac5
-python scripts/tools/debug/build_xensim_xense_reference.py
+python - <<'PY'
+from pathlib import Path
+import numpy as np
+
+root = Path("source/tac_manip/tac_manip/assets/data/Sensors/Xense/calibs")
+for side in ("OG001939", "OG001940"):
+    with np.load(root / side / "xensim_table.npz", allow_pickle=False) as table:
+        assert table["ref"].shape == (700, 400, 3)
+        assert np.isfinite(table["weights"]).all()
+        print(side, table["ref"].shape, table["weights"].shape)
+PY
 ```
-
-脚本的输入和输出如下：
-
-- 基础输入：已安装 XenSim wheel 中的 `xensim/assets/fem/g1-ws_table.npz`，读取其中的 `weights` 和 `ref`。
-- 左右侧目录由仿真共用的 `xense_calibration.py` 决定，当前分别是 `OG001939` 和 `OG001940`。
-- 每侧读取自己的 `dataPack.npz["f0"]`，并输出到同目录的 `xensim_table.npz`。
-
-两个输出文件均保留基础表中的 `weights`，并用对应 Xense 的真实无接触 `f0` 替换 `ref`。如果更新了任一侧 `dataPack.npz` 中的 `f0`，必须重新运行该脚本，确保项目内 `xensim_table.npz` 与最新无接触图一致。也可以通过 `--base-table /abs/path/to/g1-ws_table.npz` 显式指定基础表。
-
-运行时左右 `XenSimSimulatorCfg.calibrate_file` 直接引用各自的 `xensim_table.npz`，触觉 RGB 直接来自 `FemSensor.get_image()`。该路径不使用 Taxim `f0` mask，也不做接触区域硬切割。
 
 #### 完整 `weights` 标定边界
 
@@ -605,7 +609,7 @@ python scripts/tools/debug/build_xensim_xense_reference.py
 - 多种接触法向和表面曲率；
 - 同步采集的真实 RGB、压头位姿与接触几何。
 
-当前 XenSim wheel 没有公开的 `weights` 标定工具或拟合流程。因此，在获得对应工具、标定协议和训练数据之前，只能复用 wheel 中的 `weights`；替换 `ref` 不能视为完整标定。
+当前 项目复用光学表中的 `weights`，更换空载图只会更新背景参考。
 
 ## 6. 输出数据格式
 
@@ -626,17 +630,14 @@ XenSim：
 
 ### 6.2 Policy observations
 
-通用：
+通用的 `gripper_marker_motion` 形状为 `(N, 2, 2, 220, 2)`。下表中 N 表示并行环境数，导出到单条轨迹后首维为帧数 T。力数据的最后两维按左、右指和 XYZ 排列。
 
-- `gripper_marker_motion`: `(N, 2, 2, 220, 2)`
-
-Taxim+FOTS：
-
-- `gripper_net_force`: Isaac contact sensor 输出，shape `(N, 1, 2, 3)`
-
-XenSim：
-
-- `gripper_net_force`: `xensim_force` 聚合输出，shape `(N, 1, 2, 3)`
+| 字段 | 形状 | 含义 |
+| --- | --- | --- |
+| `gripper_net_force` | `(N, 1, 2, 3)` | 物理反馈。默认 XenSim 有命名刚体目标时，包含指垫与目标之间的接触反力和摩擦力。没有命名目标时沿用法向接触观测 |
+| `gripper_sdk_force_estimate_N` | `(N, 1, 2, 3)` | 已标定物体的 Xense 指尖力估计值 |
+| `physx_pad_force_N` | `(T, 2, 3)` | 启用估计时随 HDF5 导出的同帧 PhysX 反力 |
+| `xensim_force_raw` | `(N, 1, 2, 3)` | XenSim 节点合力，未标定 |
 
 ## 7. 标定文件内容
 
@@ -646,7 +647,7 @@ XenSim：
 
 Sensor parameters：
 
-- `pixmm`: `0.04326101533602993`
+- `pixmm`: `0.04291845493562232`
 - `num_bins`: `125`
 - `w`: `400`
 - `h`: `700`
@@ -671,22 +672,22 @@ Simulator parameters：
 
 ### 7.2 `dataPack.npz`
 
-Left `OG000869`：
+Left `OG001939`：
 
 - `f0`: `(700, 400, 3)`, dtype `uint8`
-- `imgs`: `(67, 700, 400, 3)`, dtype `uint8`
-- `touch_center`: `(67, 2)`, dtype `float64`
-- `touch_radius`: `(67,)`, dtype `float64`
-- `names`: `(67,)`, dtype `object`
+- `imgs`: `(62, 700, 400, 3)`, dtype `uint8`
+- `touch_center`: `(62, 2)`, dtype `float64`
+- `touch_radius`: `(62,)`, dtype `float64`
+- `names`: `(62,)`, dtype `object`
 - `img_size`: `(3,)`, dtype `int64`
 
-Right `OG000165`：
+Right `OG001940`：
 
 - `f0`: `(700, 400, 3)`, dtype `uint8`
-- `imgs`: `(64, 700, 400, 3)`, dtype `uint8`
-- `touch_center`: `(64, 2)`, dtype `float64`
-- `touch_radius`: `(64,)`, dtype `float64`
-- `names`: `(64,)`, dtype `object`
+- `imgs`: `(74, 700, 400, 3)`, dtype `uint8`
+- `touch_center`: `(74, 2)`, dtype `float64`
+- `touch_radius`: `(74,)`, dtype `float64`
+- `names`: `(74,)`, dtype `object`
 - `img_size`: `(3,)`, dtype `int64`
 
 ### 7.3 `polycalib.npz`
@@ -704,15 +705,15 @@ Right `OG000165`：
 
 ### 7.4 `shadowTable.npz`
 
-Left `OG000869`：
+Left `OG001939`：
 
 - `shadowDirections`: `(63,)`, dtype `float64`
-- `shadowTable`: `(3, 63, 41)`, dtype `object`
+- `shadowTable`: `(3, 63, 54)`, dtype `object`
 
-Right `OG000165`：
+Right `OG001940`：
 
 - `shadowDirections`: `(63,)`, dtype `float64`
-- `shadowTable`: `(3, 63, 38)`, dtype `object`
+- `shadowTable`: `(3, 63, 45)`, dtype `object`
 
 ### 7.5 `gelmap.npy`
 
@@ -757,7 +758,7 @@ Right `OG000165`：
 - `resolution` / `tactile_img_res` 已设置为 `400 x 700`。
 - `clipping_range` 已覆盖 `d_ref` 到 `d_ref + h_gel`。
 - `gelpad_height` 已设置为 `0.0020 m`。
-- `gelpad_to_camera_min_distance` 已设置为左 `0.0305 m`、右 `0.0313 m`。
+- `gelpad_to_camera_min_distance` 已设置为左 `0.03035 m`、右 `0.0306 m`。
 - `input_color_format='rgb'`。
 - `swap_poly_rb=False`。
 - `use_poly_coord_norm=True`。
@@ -796,19 +797,19 @@ z_far > d_ref + h_gel
 当前 XENSE 左侧：
 
 ```text
-d_ref = 0.0305 m
+d_ref = 0.03035 m
 h_gel = 0.0020 m
-d_ref + h_gel = 0.0325 m
-clipping_range = (0.0305, 0.0325)
+d_ref + h_gel = 0.03235 m
+clipping_range = (0.03035, 0.03235)
 ```
 
 右侧：
 
 ```text
-d_ref = 0.0313 m
+d_ref = 0.0306 m
 h_gel = 0.0020 m
-d_ref + h_gel = 0.0333 m
-clipping_range = (0.0313, 0.0333)
+d_ref + h_gel = 0.0326 m
+clipping_range = (0.0306, 0.0326)
 ```
 
 调参症状：
@@ -888,19 +889,19 @@ PY
 | --- | --- | --- |
 | `ImportError: XenSim is not installed` | 未安装 `xensim` wheel | 在 Isaac Python 环境中安装 wheel |
 | 运行时 FEM asset not found | wheel 中没有默认 `g1-ws.npz` | 安装含 FEM 资产的 wheel，或显式指定 `fem_file` |
-| Xense 参考表不存在 | 左右 `xensim_table.npz` 未生成或路径错误 | 重新运行参考图生成脚本，并检查该侧 `calibrate_file` |
+| Xense 参考表不存在 | 左右 `xensim_table.npz` 缺失或路径错误 | 按第 5.8 节核对资产和该侧 `calibrate_file` |
 | force node mismatch | `num_force_nodes` 与 FEM asset 不一致 | 根据 asset 返回节点数更新配置 |
-| RGB 无接触背景异常 | 该侧 `xensim_table.npz["ref"]` 与最新真实无接触图不一致 | 重新运行参考图生成脚本；运行时 RGB 直接来自 `FemSensor.get_image()`，不做额外背景合成 |
+| RGB 无接触背景异常 | 参考图与当前传感器不匹配 | 核对左右指目录，恢复与当前传感器匹配的光学参考表 |
 | 多 env 很慢 | XenSim per-env 顺序运行 | 使用 1 env 回放/评估，或降低调用频率 |
 
 ## 10. 当前已知假设
 
-- realworld 默认 tactile backend 是 `taxim_fots`。
-- XENSE 左右手标定目录固定为 `OG000869` 和 `OG000165`。
+- RealWorld 默认使用 `xensim` 和 `tactile_rgb`。
+- XENSE 左右手标定目录固定为 `OG001939` 和 `OG001940`。
 - 当前 XENSE `gelmap.npy` 是全零。
 - 当前 Taxim+FOTS 配置 `with_shadow=False`，所以 `shadowTable.npz` 暂不参与渲染。
 - 当前共享 marker scale 是 `19.58 px/mm`，不是从 `params.json.pixmm` 自动反推。
-- XenSim wheel 需要提供运行时 FEM 文件 `g1-ws.npz`；生成左右参考表时还需要 wheel 的 `g1-ws_table.npz`，或通过 `--base-table` 显式指定基础表。
+- XenSim wheel 提供运行时 FEM 文件 `g1-ws.npz`，项目资产提供两侧的光学参考表。
 - XenSim `num_force_nodes=700` 匹配当前测试 FEM asset。
 - XenSim `use_depth_centroid_pose=True` 是基于 depth centroid 的近似 pose 估计。
 - FOTS 的 `frame_transformer_cfg` 只在 `TACTILE_BACKEND=taxim_fots` 时注入。

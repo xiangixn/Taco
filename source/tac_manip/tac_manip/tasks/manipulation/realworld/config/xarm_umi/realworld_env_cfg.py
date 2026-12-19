@@ -8,7 +8,7 @@ import numpy as np
 import torch
 import isaaclab.sim as sim_utils
 from isaaclab.utils.math import subtract_frame_transforms
-from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObject, RigidObjectCfg
 from isaaclab.controllers.differential_ik_cfg import DifferentialIKControllerCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.envs.mdp.actions.actions_cfg import DifferentialInverseKinematicsActionCfg
@@ -18,7 +18,7 @@ from isaaclab.managers import ObservationTermCfg as ObsTerm
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.scene import InteractiveSceneCfg
-from isaaclab.sensors import FrameTransformerCfg, TiledCameraCfg
+from isaaclab.sensors import ContactSensorCfg, FrameTransformerCfg, TiledCameraCfg
 from isaaclab.sensors.frame_transformer.frame_transformer_cfg import OffsetCfg
 from isaaclab.sim.schemas.schemas_cfg import CollisionPropertiesCfg, RigidBodyPropertiesCfg
 from isaaclab.sim.spawners.from_files.from_files_cfg import UsdFileCfg
@@ -42,6 +42,7 @@ from tac_manip.assets.robots.xarm_umi import (
     XARM_UMI_WRIST_LINK_NAME,
 )
 from tac_manip.core.sensors import GripperContactSensorCfg
+from tac_manip.core.sensors.tacex.xense_force import MODEL_BY_LABEL
 from tac_manip.core.sensors.tacex.xense_sensor import xense_optical_frame_offset_from_pad
 from tac_manip.tasks.manipulation.realworld import mdp
 from tac_manip.tasks.manipulation.libero import mdp as libero_mdp
@@ -64,7 +65,7 @@ class RealWorldTaskConfig:
 
     def __post_init__(self):
         self.task_suite = os.getenv("REALWORLD_TASK_SUITE", os.getenv("TASK_SUITE", "gentle_grasp"))
-        self.task_id = os.getenv("REALWORLD_TASK_ID", os.getenv("TASK_ID", "0"))
+        self.task_id = os.getenv("REALWORLD_TASK_ID", os.getenv("TASK_ID", "3" if self.task_suite == "real_plus" else "0"))
         task_suite_info_file = os.path.join(self.config_dir, f"{self.task_suite}.json")
         with open(task_suite_info_file, encoding="utf-8") as file:
             task_suite_info = json.load(file)
@@ -75,6 +76,19 @@ class RealWorldTaskConfig:
             if task is None:
                 raise ValueError(f"Unknown task ID {self.task_id} in realworld suite {self.task_suite!r}.")
             self.task_info = {**task_suite_info.get("scene", {}), **task}
+            self.is_tube = self.task_suite == "real_plus" and task["task_name"] == "insert_tube"
+            if self.is_tube:
+                # Normal USD directories may contain no tube assets. Use one complete set.
+                def has_tube_assets(root):
+                    return all(any(os.path.isfile(os.path.join(root, name, name + ext))
+                                   for ext in (".usda", ".usdc", ".usd"))
+                               for name in ("Tube", "Rack"))
+
+                fallback = os.path.abspath("assets/real_plus")
+                if not has_tube_assets(self.assets_dir) and has_tube_assets(fallback):
+                    self.assets_dir = fallback
+            if self.task_suite == "real_plus" and not self.is_tube:
+                raise ValueError(f"real_plus task {self.task_id} has no Taco simulation scene.")
             self.workspace_name = self.task_info["workspace_name"]
             self.fixtures = self.task_info.get("fixtures", {})
             self.objects = self.task_info.get("objects", {})
@@ -204,6 +218,8 @@ class EventCfgXarmUmi:
                 },
             )
         for obj_name, obj_cfg in task_config.objects.items():
+            if obj_cfg["type"] == "Rack":
+                continue  # the glued base is spawned at the mounting pose
             init_region_name = obj_cfg.get("initial_region")
             if not init_region_name or init_region_name not in task_config.regions:
                 continue
@@ -363,9 +379,31 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
             self.scene.robot.init_state.pos = self.realworld_config.robot_base_pos
             self.scene.robot.init_state.rot = self.realworld_config.robot_base_ori
 
+        _tactile_backend = os.environ.get("TACTILE_BACKEND", "xensim").strip().lower()
+        _align_pad = _tactile_backend == "xensim"
+        _agentview_cam_rot = REALWORLD_AGENTVIEW_CAM_ROT_WXYZ
+        _eye_in_hand_cam_rot = (0.15304593, 0.69034552, 0.69034552, 0.15304593)
+        _wrist_focal_mm = 16.916710437
+        # Tube replay follows the original 4090 offline renderer (wide + wrist).
+        # Keep the previous real-camera landmark fit available as an explicit option.
+        _profile = os.getenv("REALWORLD_RGB_PROFILE", "recorded" if _align_pad else "default")
+        _agentview_focal_mm = 16.916710437
+        if self.realworld_config.is_tube:
+            if _profile == "landmarks":
+                _agentview_cam_rot = (0.644272879, 0.261598772, 0.312965994, 0.646939584)
+                _eye_in_hand_cam_rot = (0.155763532, 0.665535587, 0.714575535, 0.148935924)
+                _wrist_focal_mm = 16.0708749
+            else:
+                # 18 mm aperture, horizontal FOV = 56.03 degrees.
+                _agentview_focal_mm = 16.9158530834224
+        elif self.realworld_config.task_suite == "pick_and_place" and _profile == "recorded":
+            _agentview_cam_rot = (0.637404708, 0.277816618, 0.318232511, 0.644407661)
+            _eye_in_hand_cam_rot = (0.128837459, 0.674330267, 0.706561383, 0.171611807)
+            _wrist_focal_mm = 16.4092091
+
         _viewer_eye, _viewer_look = _viewer_eye_lookat_align_agentview(
             REALWORLD_AGENTVIEW_CAM_POS,
-            REALWORLD_AGENTVIEW_CAM_ROT_WXYZ,
+            _agentview_cam_rot,
         )
         self.viewer.origin_type = "world"
         self.viewer.asset_name = None
@@ -437,10 +475,11 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
 
         for obj_name, obj in self.realworld_config.objects.items():
             obj_type = obj["type"]
+            rigid = object_properties.replace(**obj.get("rigid_body", {}))
             primitive_spawn = _get_primitive_shape_cfg(
                 obj_type=obj_type,
                 obj_cfg=obj,
-                object_properties=object_properties,
+                object_properties=rigid,
                 activate_contact_sensors=(obj_name in self.realworld_config.targets),
             )
             if primitive_spawn is not None:
@@ -465,6 +504,9 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                     raise FileNotFoundError(
                         f"Cannot find USD asset for object type '{obj_type}'. Tried: {usd_candidates}"
                     )
+                if obj_type == "Rack":
+                    self._configure_rack(obj, usd_path)
+                    continue
                 setattr(
                     self.scene,
                     obj_name,
@@ -475,7 +517,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                             usd_path=usd_path,
                             activate_contact_sensors=(obj_name in self.realworld_config.targets),
                             scale=obj["scale"],
-                            rigid_props=object_properties,
+                            rigid_props=rigid,
                         ),
                     ),
                 )
@@ -545,7 +587,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                 FrameTransformerCfg.FrameCfg(
                     prim_path="{ENV_REGEX_NS}/Robot/tacumi_from_dae/left_tactile_pad",
                     name="left_xense_optical",
-                    offset=xense_optical_frame_offset_from_pad("left"),
+                    offset=xense_optical_frame_offset_from_pad("left", align_pad_collision=_align_pad),
                 ),
             ],
         )
@@ -557,7 +599,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                 FrameTransformerCfg.FrameCfg(
                     prim_path="{ENV_REGEX_NS}/Robot/tacumi_from_dae/right_tactile_pad",
                     name="right_xense_optical",
-                    offset=xense_optical_frame_offset_from_pad("right"),
+                    offset=xense_optical_frame_offset_from_pad("right", align_pad_collision=_align_pad),
                 ),
             ],
         )
@@ -569,23 +611,40 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
         self.tactile_marker_1_cfg.prim_path = "/Visuals/FrameTransformer_gelpad_right"
 
         # --- Tactile simulation backend selection ---
-        _tactile_backend = os.environ.get("TACTILE_BACKEND", "taxim_fots").strip().lower()
         _left_sensor_cfg, _right_sensor_cfg = resolve_xense_tactile_backend_cfg(_tactile_backend)
+        # A physical force channel is independent of optical/FEM calibration.
+        target = self.realworld_config.task_info.get("object_name")
+        track_force = _tactile_backend == "xensim" or os.getenv("TACO_PAD_CONTACTS") == "1"
+        if track_force and target in self.realworld_config.objects:
+            for side in ("left", "right"):
+                setattr(self.scene, "target_contact_" + side, ContactSensorCfg(
+                    prim_path="{ENV_REGEX_NS}/Robot/tacumi_from_dae/" + side + "_tactile_pad",
+                    filter_prim_paths_expr=["{ENV_REGEX_NS}/" + target],
+                    update_period=0.0, max_contact_data_count_per_prim=64,
+                ))
+            physical = ObsTerm(func=mdp.target_force_in_pad_frame)
+            if _tactile_backend == "xensim":
+                self.observations.policy.gripper_net_force = physical
+            else:
+                self.observations.policy.physx_target_contact = physical
+            print(f"[PadForce] PhysX left/right contact + friction vs {target} (N)")
         if _tactile_backend == "xensim":
-            print("[TactileBackend] Using XenSim FEM backend.")
-            self.observations.policy.gripper_net_force.func = mdp.xensim_net_force_data
-            self.observations.policy.gripper_net_force.params = {
-                "sensor_name_list": ["xense_left", "xense_right"],
-                "history_length": 1,
-            }
+            if target not in self.realworld_config.objects:
+                print("[PadForce] No named rigid target. Using the original normal-only PhysX contact observation.")
+            print("[TactileBackend] Using XenSim for optical data. Raw FEM output is separate.")
+            self.observations.policy.xensim_force_raw = ObsTerm(
+                func=mdp.xensim_net_force_data, params={"sensor_name_list": ["xense_left", "xense_right"], "history_length": 1},
+            )
         elif _tactile_backend == "taxim_fots":
-            print("[TactileBackend] Using Taxim+FOTS backend (default).")
+            print("[TactileBackend] Using Taxim+FOTS backend.")
 
         self.scene.xense_left = _left_sensor_cfg.replace(
+            align_pad_collision=_align_pad,
             prim_path="{ENV_REGEX_NS}/Robot/tacumi_from_dae/left_tactile_pad",
             debug_vis=False,
         )
         self.scene.xense_right = _right_sensor_cfg.replace(
+            align_pad_collision=_align_pad,
             prim_path="{ENV_REGEX_NS}/Robot/tacumi_from_dae/right_tactile_pad",
             debug_vis=False,
         )
@@ -625,10 +684,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
 
         # 腕部 / agentview 相机外参只维护一处：下方 tuple 同时用于 TiledCamera 与对应 FrameTransformer marker。
         _eye_in_hand_cam_pos = (0.11, 0.00, 0.05)
-        # Wrist camera rotated about its local x-axis by -35 deg total.
-        _eye_in_hand_cam_rot = (0.15304593, 0.69034552, 0.69034552, 0.15304593)
         _agentview_cam_pos = REALWORLD_AGENTVIEW_CAM_POS
-        _agentview_cam_rot = REALWORLD_AGENTVIEW_CAM_ROT_WXYZ
 
         self.scene.eye_in_hand_cam = TiledCameraCfg(
             prim_path=f"{{ENV_REGEX_NS}}/Robot/{XARM_UMI_WRIST_LINK_NAME}/eye_in_hand_camera",
@@ -640,7 +696,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                 # D435i (serial 243722072989) color intrinsics @ 640x480:
                 # fx=601.4608, fy=600.8203, cx=323.4081, cy=255.8540
                 # focal_length(mm) = fx(px) * horizontal_aperture(mm) / width(px)
-                focal_length=16.916710437,  # ~= 601.4608 * 18.0 / 640
+                focal_length=_wrist_focal_mm,
                 horizontal_aperture=18.0,
                 # 对焦距离，400mm 比较通用
                 focus_distance=400.0,
@@ -661,7 +717,7 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
             data_types=["rgb", "distance_to_image_plane"],
             spawn=sim_utils.PinholeCameraCfg(
                 # Keep agentview optics consistent with the realworld RGB-D setup.
-                focal_length=16.916710437,
+                focal_length=_agentview_focal_mm,
                 horizontal_aperture=18.0,
                 # 对焦距离，400mm 比较通用
                 focus_distance=400.0,
@@ -724,6 +780,21 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
         self.decimation = 3
         self.sim.render_interval = self.decimation
         self.episode_length_s = 8.0
+        if self.realworld_config.is_tube:
+            # Preserve the 20 Hz demonstration clock while resolving rim contacts.
+            info = self.realworld_config.task_info
+            hz = int(info["physics_hz"])
+            if hz < 60 or hz % 20:
+                raise ValueError("Tube physics_hz must be a multiple of 20 and at least 60")
+            self.sim.dt = 1.0 / hz
+            self.decimation = self.sim.render_interval = hz // 20
+            # Robot defaults are shared across tasks. Change only this instance.
+            for name in ("xarm_shoulder", "xarm_forearm", "xarm_hand", "xarm_gripper"):
+                group = "gripper" if name == "xarm_gripper" else "arm"
+                actuator = self.scene.robot.actuators[name]
+                self.scene.robot.actuators[name] = actuator.replace(**{
+                    k: float(v) for k, v in info[group].items()
+                })
 
 
 @configclass
@@ -758,8 +829,9 @@ class XarmUmiRealWorldGentleGraspTactileEnvCfg(IKTactileXarmUmiRealWorldCameraEn
         os.environ["REALWORLD_TASK_SUITE"] = self.task_suite_name
         os.environ["TASK_SUITE"] = self.task_suite_name
         if "REALWORLD_TASK_ID" not in os.environ and "TASK_ID" not in os.environ:
-            os.environ["REALWORLD_TASK_ID"] = "0"
-            os.environ["TASK_ID"] = "0"
+            default_id = "3" if self.task_suite_name == "real_plus" else "0"
+            os.environ["REALWORLD_TASK_ID"] = default_id
+            os.environ["TASK_ID"] = default_id
         super().__post_init__()
 
 
@@ -773,8 +845,9 @@ class XarmUmiRealWorldGentleGraspJointTactileEnvCfg(JointPositionTactileXarmUmiR
         os.environ["REALWORLD_TASK_SUITE"] = self.task_suite_name
         os.environ["TASK_SUITE"] = self.task_suite_name
         if "REALWORLD_TASK_ID" not in os.environ and "TASK_ID" not in os.environ:
-            os.environ["REALWORLD_TASK_ID"] = "0"
-            os.environ["TASK_ID"] = "0"
+            default_id = "3" if self.task_suite_name == "real_plus" else "0"
+            os.environ["REALWORLD_TASK_ID"] = default_id
+            os.environ["TASK_ID"] = default_id
         super().__post_init__()
 
 
@@ -834,10 +907,26 @@ class XarmUmiRealWorldGentleGraspPositionTactileEnvCfg(XarmUmiRealWorldGentleGra
         )
 
 
+def _enable_xense_force(cfg):
+    """Attach only to calibrated binary absolute-EEF tasks, never joint or hybrid actions."""
+    if not hasattr(cfg.scene, "target_contact_left") or os.getenv("TACO_SDK_ESTIMATE", "1") == "0":
+        return
+    label = cfg.realworld_config.task_info.get("object_label")
+    calibration = MODEL_BY_LABEL.get(label)
+    if calibration is not None:
+        cfg.observations.policy.gripper_sdk_force_estimate_N = ObsTerm(
+            func=mdp.XenseForceObservation, params={"calibration": calibration}
+        )
+        print(f"[XenseForce] {calibration}: SDK-equivalent XYZ separated from mechanical force.")
+
 
 @configclass
 class XarmUmiRealWorldPickAndPlaceTactileEnvCfg(XarmUmiRealWorldGentleGraspTactileEnvCfg):
     task_suite_name: str = "pick_and_place"
+
+    def __post_init__(self):
+        super().__post_init__()
+        _enable_xense_force(self)
 
 
 @configclass
@@ -853,3 +942,62 @@ class XarmUmiRealWorldPickAndPlaceHybridTactileEnvCfg(XarmUmiRealWorldGentleGras
 @configclass
 class XarmUmiRealWorldPickAndPlaceJointTactileEnvCfg(XarmUmiRealWorldGentleGraspJointTactileEnvCfg):
     task_suite_name: str = "pick_and_place"
+
+
+class _GluedRackBase(RigidObject):
+    def write_root_com_velocity_to_sim(self, root_velocity, env_ids=None):
+        # The standard reset writes zero velocities even to kinematic actors.
+        # PhysX rejects that call. A glued fixture can never accept a velocity.
+        if torch.any(root_velocity != 0):
+            raise ValueError("Cannot apply velocity to the fixed tube rack base")
+
+
+class _TubeRackMixin:
+    def _configure_rack(self, obj, usd_path):
+        # Spawn the glued base at its final pose. CPU PhysX can ignore
+        # reset-time writes to the transform of a kinematic actor.
+        pose = self.realworld_config.regions[obj["initial_region"]]["pose_range"]
+        if any(lo != hi for lo, hi in pose.values()) or pose["pitch"][0] or pose["roll"][0]:
+            raise ValueError("The tube rack needs a fixed, level mounting pose")
+        yaw = pose["yaw"][0] / 2
+        pos = tuple(pose[axis][0] for axis in ("x", "y", "z"))
+        rot = (float(np.cos(yaw)), 0.0, 0.0, float(np.sin(yaw)))
+        spawn = UsdFileCfg(usd_path=usd_path, scale=obj["scale"])
+        path = "{ENV_REGEX_NS}/rack"
+        if self.realworld_config.task_info["props"].get("rack_flex"):
+            # Spawn the joint and both bodies together, then register separate
+            # views so replay can distinguish base drift from plate deflection.
+            self.scene.rack_assembly = AssetBaseCfg(
+                prim_path=path, spawn=spawn, init_state=AssetBaseCfg.InitialStateCfg(pos=pos, rot=rot)
+            )
+            if self.realworld_config.task_info["props"]["rack_flex"].get("mount"):
+                self.scene.rack_anchor = RigidObjectCfg(
+                    prim_path=path + "/Anchor", spawn=None, class_type=_GluedRackBase,
+                    init_state=RigidObjectCfg.InitialStateCfg(pos=pos, rot=rot),
+                )
+            self.scene.rack = RigidObjectCfg(
+                prim_path=path + "/Base", spawn=None, init_state=RigidObjectCfg.InitialStateCfg(pos=pos, rot=rot)
+            )
+            self.scene.rack_deck = RigidObjectCfg(
+                prim_path=path + "/Deck", spawn=None, init_state=RigidObjectCfg.InitialStateCfg(pos=pos, rot=rot)
+            )
+        else:
+            self.scene.rack = RigidObjectCfg(
+                prim_path=path, spawn=spawn, init_state=RigidObjectCfg.InitialStateCfg(pos=pos, rot=rot)
+            )
+        if not self.realworld_config.task_info["props"].get("rack_flex", {}).get("mount"):
+            self.scene.rack.class_type = _GluedRackBase
+
+
+@configclass
+class XarmUmiRealWorldRealPlusTactileEnvCfg(_TubeRackMixin, XarmUmiRealWorldGentleGraspTactileEnvCfg):
+    task_suite_name: str = "real_plus"
+
+    def __post_init__(self):
+        super().__post_init__()
+        _enable_xense_force(self)
+
+
+@configclass
+class XarmUmiRealWorldRealPlusJointTactileEnvCfg(_TubeRackMixin, XarmUmiRealWorldGentleGraspJointTactileEnvCfg):
+    task_suite_name: str = "real_plus"

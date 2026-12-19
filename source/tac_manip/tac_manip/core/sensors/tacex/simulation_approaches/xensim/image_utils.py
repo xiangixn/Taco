@@ -13,6 +13,48 @@ def _require_rgb_uint8(image: np.ndarray, name: str) -> None:
         raise ValueError(f'{name} must be HxWx3 uint8, got {image.shape} {image.dtype}')
 
 
+class XenseReference:
+    """Split a 400x700 Xense blank into illumination and a single moving ink texture."""
+
+    def __init__(self, reference: np.ndarray, marker_positions: np.ndarray):
+        _require_rgb_uint8(reference, 'reference')
+        if reference.shape[:2] != (700, 400):
+            raise ValueError('Xense reference ink expects a 400x700 blank')
+        gray = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY)
+        contrast = cv2.GaussianBlur(gray, (23, 23), 4).astype(np.int16) - gray
+        _, _, stats, centers = cv2.connectedComponentsWithStats((contrast > 7).astype(np.uint8))
+        areas = stats[1:, cv2.CC_STAT_AREA]
+        candidates = centers[1:][(areas >= 6) & (areas <= 180)]
+
+        # The real print can be ~8 px from the regular grid (pitch > 31 px).
+        # Use the grid only for association. Center each mask on the actual ink.
+        distances = np.linalg.norm(marker_positions[:, None] - candidates, axis=2)
+        rows, cols = np.nonzero(distances <= 12)
+        if (len(rows) != len(marker_positions) or len(np.unique(rows)) != len(rows)
+                or len(np.unique(cols)) != len(rows)):
+            raise ValueError('Expected one printed dot near each calibrated Xense marker')
+        mask = np.zeros_like(gray)
+        for center in candidates[cols]:
+            cv2.circle(mask, tuple(np.rint(center).astype(int)), 8, 255, cv2.FILLED)
+        self.background = cv2.inpaint(reference, mask, 3, cv2.INPAINT_NS).astype(np.float32)
+        transmission = reference.astype(np.float32) / np.maximum(self.background, 1)
+        self.ink = np.rint(np.clip(transmission, 0, 1) * 255).astype(np.uint8)
+
+    def texture(self, existing_texture: np.ndarray) -> np.ndarray:
+        """Map camera pixels to the horizontally reversed XenSim texture coordinates."""
+        _require_rgb_uint8(existing_texture, 'existing_texture')
+        return cv2.resize(self.ink[:, ::-1], existing_texture.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+
+    def render(self, light: np.ndarray, rest_light: np.ndarray, warped_ink: np.ndarray) -> np.ndarray:
+        """Apply changes in illumination and the deformed print exactly once."""
+        size = self.background.shape[1::-1]
+        delta = cv2.subtract(light, rest_light, dtype=cv2.CV_32F)
+        if delta.shape != self.background.shape:
+            delta = cv2.resize(delta, size, interpolation=cv2.INTER_LINEAR)
+        ink = cv2.resize(warped_ink, size, interpolation=cv2.INTER_LINEAR)
+        return cv2.multiply(self.background + delta, ink, scale=1.0 / 255, dtype=cv2.CV_8U)
+
+
 def build_calibrated_marker_texture(
     marker_positions: np.ndarray,
     image_size: tuple[int, int],

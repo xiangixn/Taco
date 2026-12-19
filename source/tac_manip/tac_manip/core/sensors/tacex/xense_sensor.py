@@ -39,7 +39,7 @@ _LEFT_CAMERA_OFFSET_ROT = _quat_wxyz_from_rpy_deg(*_LEFT_CAMERA_RPY_DEG)
 _RIGHT_CAMERA_OFFSET_ROT = _quat_wxyz_from_rpy_deg(*_RIGHT_CAMERA_RPY_DEG)
 
 LEFT_CAMERA_PROFILE = {
-    "offset_pos": (0.0, -0.014, 0.03),  # TODO
+    "offset_pos": (0.0, -0.014, 0.03),
     "offset_rot": _LEFT_CAMERA_OFFSET_ROT,
     "offset_convention": "ros",
     "focal_length": 40.0,
@@ -50,7 +50,7 @@ LEFT_CAMERA_PROFILE = {
     "clipping_range": (0.03035, 0.03235),
 }
 RIGHT_CAMERA_PROFILE = {
-    "offset_pos": (0.0, -0.014, -0.03),  # TODO
+    "offset_pos": (0.0, -0.014, -0.03),
     "offset_rot": _RIGHT_CAMERA_OFFSET_ROT,
     "offset_convention": "ros",
     "focal_length": 40.0,
@@ -60,9 +60,22 @@ RIGHT_CAMERA_PROFILE = {
 }
 
 
-def xense_optical_frame_offset_from_pad(side: Literal["left", "right"]) -> OffsetCfg:
+def _pad_camera_profile(side: Literal["left", "right"], align_pad_collision: bool) -> dict:
+    profile = LEFT_CAMERA_PROFILE if side == "left" else RIGHT_CAMERA_PROFILE
+    if not align_pad_collision:
+        return profile
+    # UMI pad-local collision faces (m). Extend the optical range by 0.10 mm
+    # beyond each face without changing intrinsics or the 2 mm sensing slab.
+    face_z = -0.002 if side == "left" else 0.00325
+    offset_z = profile["clipping_range"][1] - abs(face_z) - 0.0001
+    return {**profile, "offset_pos": (0.0, -0.0142, -math.copysign(offset_z, face_z))}
+
+
+def xense_optical_frame_offset_from_pad(
+    side: Literal["left", "right"], *, align_pad_collision: bool = False
+) -> OffsetCfg:
     """从 tactile_pad link 到 XENSE 光学/相机帧的位姿，与 TiledCameraCfg.OffsetCfg 使用同一组 offset_pos / offset_rot。"""
-    prof = LEFT_CAMERA_PROFILE if side == "left" else RIGHT_CAMERA_PROFILE
+    prof = _pad_camera_profile(side, align_pad_collision)
     pos = prof["offset_pos"]
     rot = prof["offset_rot"]
     return OffsetCfg(pos=(float(pos[0]), float(pos[1]), float(pos[2])), rot=(float(rot[0]), float(rot[1]), float(rot[2]), float(rot[3])))
@@ -89,9 +102,9 @@ class XenseSensor(GelSightSensor):
 
     def _camera_profile_for_mount(self, mount_path: str) -> dict:
         if "left_tactile_pad" in mount_path:
-            return LEFT_CAMERA_PROFILE
+            return _pad_camera_profile("left", self.cfg.align_pad_collision)
         if "right_tactile_pad" in mount_path:
-            return RIGHT_CAMERA_PROFILE
+            return _pad_camera_profile("right", self.cfg.align_pad_collision)
         raise RuntimeError(f"Cannot infer XENSE camera side from mount path: {mount_path}")
 
     def _initialize_impl(self):

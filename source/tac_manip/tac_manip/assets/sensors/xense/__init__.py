@@ -1,4 +1,4 @@
-# UMI XENSE sensor configs (Taxim + FOTS; camera spawned under link)
+"""UMI Xense sensor configurations for XenSim and Taxim/FOTS."""
 
 from .xense_calibration import (
     LEFT_XENSE_CALIBRATION,

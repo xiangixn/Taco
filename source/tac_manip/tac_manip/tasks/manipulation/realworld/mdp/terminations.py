@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
 import torch
 from isaaclab.assets import RigidObject
-from isaaclab.utils.math import quat_apply_inverse
+from isaaclab.utils.math import quat_apply, quat_apply_inverse
 from tac_manip.utils.decorators import subtask_termination
 
 if TYPE_CHECKING:
@@ -27,6 +28,22 @@ def _relationship_goal_satisfied(
 ) -> torch.Tensor:
     obj_name = goal["ref_obj"]
     target_name = goal["target"]
+    if goal["relationship"] == "inserted":
+        # Both origins are at the bottom centre. Test the axis at the rack
+        # surface, not just the footprint, since the tube can lean.
+        rack = env.scene[target_name].data
+        tube = env.scene[obj_name].data
+        base = quat_apply_inverse(rack.root_quat_w, tube.root_pos_w - rack.root_pos_w)
+        z = torch.zeros_like(base)
+        z[:, 2] = 1.0
+        axis = quat_apply_inverse(rack.root_quat_w, quat_apply(tube.root_quat_w, z))
+        dz = goal["rack_height"] - base[:, 2:3]
+        cross = base[:, :2] + axis[:, :2] * dz / axis[:, 2:3].clamp_min(1e-4)
+        err = torch.linalg.vector_norm(cross - base.new_tensor(goal["hole_xy"]), dim=1)
+        seated = (base[:, 2] - goal["floor"]).abs() <= 0.003
+        upright = axis[:, 2] >= 0.9659258  # within 15 degrees of vertical
+        return seated & upright & (err <= goal["clearance"] + 0.0005)
+
     height_threshold = goal["height_threshold"]
     height_diff = goal["height_diff"]
     ignore_height = goal.get("ignore_height", "False") == "True"
@@ -180,3 +197,66 @@ def realworld_goals_reached(
         success = torch.logical_and(success, _goal_satisfied(env, goal, objects, regions))
 
     return success
+
+
+class TubePlacement:
+    """Require a two-finger lift, release and stable insertion into a stationary rack."""
+
+    def __init__(self, env, goal):
+        self.goal = goal
+        self.window = round(0.30 / env.step_dt) + 1
+        self.frames = [[] for _ in range(env.num_envs)]
+        self.joints = env.scene["robot"].find_joints(["right_gripper_joint", "left_gripper_joint"])[0]
+
+    def update(self, env, actions, force, indices):
+        scene = env.scene
+        poses = []
+        for name in ("tube", "rack", "rack_deck"):
+            if name in scene.rigid_objects:
+                body = scene[name].data
+                poses.extend([body.root_pos_w - scene.env_origins, body.root_quat_w])
+        fingers = scene["robot"].data.joint_pos[:, self.joints]
+        loads = torch.linalg.vector_norm(force.reshape(env.num_envs, 2, 3), dim=2)
+        frame = torch.cat([actions[:, -1:], fingers, loads, *poses], dim=1)
+        for i, idx in enumerate(indices):
+            if idx is not None:
+                self.frames[i].append(frame[i])
+
+    def finish(self, index):
+        from scipy.spatial.transform import Rotation
+
+        frames, self.frames[index] = self.frames[index], []
+        if len(frames) < self.window:
+            return False
+        data = torch.stack(frames).cpu().numpy()
+        goal, end = self.goal, slice(-self.window, None)
+        closed = data[:, 0] < 0
+        if closed[end].any() or not (np.abs(data[end, 1:3]) < 0.008).all():
+            return False
+        tube, rack, deck = data[:, 5:12], data[:, 12:19], data[:, 19:]
+        grasp = closed & (data[:, 3:5].min(axis=1) > 0.02)
+
+        def rotation(state):
+            return Rotation.from_quat(state[:, [4, 5, 6, 3]])
+
+        def relative_to(body):
+            inv = rotation(body).inv()
+            pos = inv.apply(tube[:, :3] - body[:, :3])
+            axis = (inv * rotation(tube)).as_matrix()[:, :, 2]
+            dz = goal["rack_height"] - pos[end, 2:3]
+            cross = pos[end, :2] + axis[end, :2] * dz / axis[end, 2:3].clip(0.001)
+            error = np.linalg.norm(cross - goal["hole_xy"], axis=1)
+            return pos, axis, (error <= goal["clearance"] + 0.0005).all()
+
+        pos, axis, seated = relative_to(rack)
+        inv = rotation(rack).inv()
+        return bool(
+            seated and (not deck.size or relative_to(deck)[2])
+            and (grasp & (pos[:, 2] > goal["rack_height"])).sum() >= 2
+            and (np.abs(pos[end, 2] - goal["floor"]) <= 0.003).all()
+            and (axis[end, 2] >= np.cos(np.pi / 12)).all()
+            and np.linalg.norm(pos[end] - pos[-1], axis=1).max() < 0.002
+            and np.linalg.norm(rack[:, :3] - rack[0, :3], axis=1).max() <= goal["position_tolerance"]
+            and (inv * inv[0].inv()).magnitude().max() <= goal["orientation_tolerance"]
+            and np.abs(rack[:, 2] - rack[0, 2]).max() <= 0.0001
+        )

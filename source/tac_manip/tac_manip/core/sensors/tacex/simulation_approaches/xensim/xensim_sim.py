@@ -18,14 +18,60 @@ import torchvision.transforms.functional as F  # noqa: N812
 
 from ..gelsight_simulator import GelSightSimulator
 from .image_utils import (
+    XenseReference,
     build_calibrated_marker_texture,
     normalize_xensim_image,
-    xensim_contact_mask,
 )
 
 if TYPE_CHECKING:
     from ...gelsight_sensor import GelSightSensor
     from .xensim_sim_cfg import XenSimSimulatorCfg
+
+
+class _DepthContact:
+    """Track relative tangential motion without turning contact loss into sliding."""
+
+    def __init__(self):
+        self._mask = None
+        self._center = None
+        self._xy_mm = np.zeros(2, dtype=np.float64)
+
+    def update(self, depth_mm, gel_size_mm, threshold_mm=-0.02, track_xy=True, compression_mm=None):
+        """Return FEM clearance in mm and a continuous in-plane pose in mm."""
+        # The depth camera fills missing pixels at the far plane. Zero clearance
+        # can still constrain a recovering gel. Give an absent surface a gap.
+        mask = np.isfinite(depth_mm) & (depth_mm < threshold_mm)
+        if not mask.any():
+            # Preserve the last pose through detachment. None would tell XenSim
+            # that the object moved back to the origin during this same step.
+            self._mask = self._center = None
+            return np.full_like(depth_mm, 0.1), tuple(self._xy_mm)
+
+        if track_xy:
+            rows, cols = np.nonzero(mask)
+            h, w = mask.shape
+            center = np.array([cols.mean() * gel_size_mm[0] / w, -rows.mean() * gel_size_mm[1] / h])
+            if self._mask is not None:
+                shared = np.count_nonzero(mask & self._mask)
+                union = np.count_nonzero(mask | self._mask)
+                # A translating footprint gains pixels on one edge and loses
+                # them on the other. Pure erosion or expansion is not slip.
+                gained = np.count_nonzero(mask) - shared
+                lost = np.count_nonzero(self._mask) - shared
+                if shared * 2 >= union and gained and lost:
+                    balance = 2 * min(gained, lost) / (gained + lost)
+                    self._xy_mm += (center - self._center) * balance * shared / union
+            self._mask, self._center = mask, center
+
+        # Normal displacement is already specified by the depth field.
+        field = np.where(np.isfinite(depth_mm), depth_mm, 0.1)
+        if compression_mm is not None:
+            # Approximate shared compliance of pad, mount and object. Keep
+            # shallow contacts linear, bound deep indentation by pad thickness.
+            if compression_mm <= 0:
+                raise ValueError("compression_mm must be positive")
+            field /= 1.0 + np.maximum(-field, 0.0) / compression_mm
+        return field, tuple(self._xy_mm)
 
 
 class XenSimSimulator(GelSightSimulator):
@@ -46,6 +92,9 @@ class XenSimSimulator(GelSightSimulator):
         self._cached_marker_motion: torch.Tensor | None = None
         self._cached_force: torch.Tensor | None = None
         self._reference_marker_3d: list[np.ndarray | None] = []
+        self._xense_reference: XenseReference | None = None
+        self._rest_light: list[np.ndarray | None] = []
+        self._contacts: list[_DepthContact] = []
         self._step_done: bool = False
         self._reference_no_contact_mm: float = 0.0
         self._init_marker_pos_np: np.ndarray | None = None   # (num_markers, 2)
@@ -72,6 +121,11 @@ class XenSimSimulator(GelSightSimulator):
         self._init_marker_pos_tensor = torch.tensor(
             self._init_marker_pos_np, device=self._device, dtype=torch.float32
         )
+
+        if self.cfg.use_reference_ink:
+            with np.load(_calibrate, allow_pickle=False) as table:
+                self._xense_reference = XenseReference(table["ref"], self._init_marker_pos_np)
+            print(f"[XenSim] Using {self.cfg.num_markers} factory ink dots on a clean background.")
 
         # -- lazy import xensim (so module loads fine without it) ---------------
         try:
@@ -106,6 +160,8 @@ class XenSimSimulator(GelSightSimulator):
         # -- create FemSensor instances lazily (on first step) -------------------
         self._xensim_instances = [None] * n
         self._reference_marker_3d = [None] * n
+        self._rest_light = [None] * n
+        self._contacts = [_DepthContact() for _ in range(n)]
         self._step_done = False
 
         print(
@@ -150,19 +206,27 @@ class XenSimSimulator(GelSightSimulator):
             if self._xensim_instances[env_id] is None:
                 self._xensim_instances[env_id] = self._create_fem_sensor()
                 self._reference_marker_3d[env_id] = self._initialize_reference_marker(
-                    self._xensim_instances[env_id]
+                    self._xensim_instances[env_id], env_id
                 )
 
             # -- run FEM step -------------------------------------------------
             fem = self._xensim_instances[env_id]
-            obj_pose = self._estimate_object_pose_from_depth(fem, depth_np)
-            if obj_pose is None:
-                fem.step(depth_np)
-            else:
-                fem.step(depth_np, obj_pose=obj_pose)
+            field, (dx, dy) = self._contacts[env_id].update(
+                depth_np,
+                (fem.gel_w_mm, fem.gel_h_mm),
+                threshold_mm=self.cfg.object_pose_contact_threshold_mm,
+                track_xy=self.cfg.use_depth_centroid_pose,
+                compression_mm=self.cfg.gelpad_height * 1000.0 if self.cfg.use_pad_compliance else None,
+            )
+            fem.step(field, obj_pose=self._make_transform(x=float(dx), y=float(dy), z=0.0))
 
             # -- collect outputs ----------------------------------------------
-            img = fem.get_image()                # (H_out, W_out, 3) uint8
+            # get_image triggers XenSim's render pass, including both layer buffers.
+            img = fem.get_image()
+            if self._xense_reference is not None:
+                img = self._xense_reference.render(
+                    fem.get_diff_image(), self._rest_light[env_id], fem.get_marker_image()
+                )
             img = normalize_xensim_image(img, self.cfg.tactile_img_res)
             marker_3d = fem.get_marker()         # (rows, cols, 3) float32 mm
             force_3d = fem.get_force()           # (rows, cols, 3) float32
@@ -231,6 +295,8 @@ class XenSimSimulator(GelSightSimulator):
                 self._close_fem_sensor(fem)
         self._xensim_instances = [None] * self._num_envs
         self._reference_marker_3d = [None] * self._num_envs
+        self._rest_light = [None] * self._num_envs
+        self._contacts = [_DepthContact() for _ in range(self._num_envs)]
         self._step_done = False
         if self._cached_marker_motion is not None:
             self._cached_marker_motion[:, 1, :, :] = 0.0
@@ -344,13 +410,16 @@ class XenSimSimulator(GelSightSimulator):
 
     def _configure_marker_texture(self, fem) -> None:
         """Align the FEM image marker texture with the calibrated Xense grid."""
-        texture = build_calibrated_marker_texture(
-            self._init_marker_pos_np,
-            image_size=self.cfg.tactile_img_res,
-            existing_texture=fem.marker_tex_np,
-            marker_radius=self.cfg.marker_texture_radius,
-            texture_factory=type(fem).make_marker_texture,
-        )
+        if self._xense_reference is not None:
+            texture = self._xense_reference.texture(fem.marker_tex_np)
+        else:
+            texture = build_calibrated_marker_texture(
+                self._init_marker_pos_np,
+                image_size=self.cfg.tactile_img_res,
+                existing_texture=fem.marker_tex_np,
+                marker_radius=self.cfg.marker_texture_radius,
+                texture_factory=type(fem).make_marker_texture,
+            )
         marker_texture = getattr(fem, "marker_tex", None)
         setter = getattr(marker_texture, "setTexture", None)
         if not callable(setter):
@@ -362,7 +431,7 @@ class XenSimSimulator(GelSightSimulator):
         """Convert TacManip height_map (mm, camera distance) to XenSim depth (mm).
 
         TacManip:  height_map ≈ 29.8 mm (no contact), ≈ 27.1 mm (full indent).
-        XenSim:    depth < 0 = indentation, depth >= 0 = no contact.
+        XenSim:    negative depths indent. _DepthContact handles missing surfaces before FEM.
 
         Formula:  xensim_depth = height_map - reference_no_contact_mm
         """
@@ -388,34 +457,15 @@ class XenSimSimulator(GelSightSimulator):
         pixel_y = self._init_marker_pos_np[:, 1] - displacement_xy_mm[:, 1] * self.cfg.marker_mm_to_pixel
         return np.stack([pixel_x, pixel_y], axis=1).astype(np.float32)
 
-    def _initialize_reference_marker(self, fem) -> np.ndarray:
+    def _initialize_reference_marker(self, fem, env_id: int) -> np.ndarray:
         """Record FemSensor's absolute no-contact marker coordinates."""
         d_w, d_h = self.cfg.depth_size
         zero_depth = np.zeros((d_h, d_w), dtype=np.float32)
         fem.step(zero_depth)
+        if self._xense_reference is not None:
+            fem.get_image()
+            self._rest_light[env_id] = fem.get_diff_image().copy()
         return fem.get_marker().copy()
-
-    def _estimate_object_pose_from_depth(self, fem, depth_np: np.ndarray):
-        """Approximate obj_pose from the contact centroid, matching XenSim examples."""
-        if not self.cfg.use_depth_centroid_pose:
-            return None
-        contact_mask = xensim_contact_mask(
-            depth_np,
-            threshold_mm=self.cfg.object_pose_contact_threshold_mm,
-        )
-        if not np.any(contact_mask):
-            return None
-
-        ys, xs = np.nonzero(contact_mask)
-        cx = float(xs.mean())
-        cy = float(ys.mean())
-        depth_h, depth_w = depth_np.shape
-        gel_w_mm = float(getattr(fem, "gel_w_mm", depth_w))
-        gel_h_mm = float(getattr(fem, "gel_h_mm", depth_h))
-        dx_mm = (cx - depth_w / 2.0) * gel_w_mm / depth_w
-        dy_mm = (depth_h / 2.0 - cy) * gel_h_mm / depth_h
-        press_mm = max(0.0, -float(depth_np.min()))
-        return self._make_transform(x=dx_mm, y=dy_mm, z=-press_mm)
 
     def _render_marker_overlay(self, env_id: int) -> torch.Tensor:
         """Draw marker-motion arrows over the tactile RGB image for one env."""

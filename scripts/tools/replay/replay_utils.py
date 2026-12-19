@@ -446,11 +446,12 @@ def _as_numpy_float32(value) -> np.ndarray | None:
 def extract_sim_tactile_force_lr_xyz(
     obs=None,
     env_id: int = 0,
+    channel: str = "gripper_net_force",
 ) -> np.ndarray | None:
     """Return current sim left/right tactile XYZ force from policy observations."""
 
     policy_obs = obs.get("policy", {}) if isinstance(obs, dict) else {}
-    force = policy_obs.get("gripper_net_force") if isinstance(policy_obs, dict) else None
+    force = policy_obs.get(channel) if isinstance(policy_obs, dict) else None
     arr = _as_numpy_float32(force)
     if arr is None:
         return None
@@ -464,6 +465,44 @@ def extract_sim_tactile_force_lr_xyz(
     if arr.ndim == 2 and arr.shape[-2:] == (2, 3):
         return arr[:2, :3].astype(np.float32, copy=False)
     return None
+
+
+def annotate_tactile_forces(filename: str | Path, weights: Path) -> None:
+    """Label exported force channels after the recorder has closed its file."""
+    import hashlib
+
+    import h5py
+
+    calibration = weights.stem
+    digest = hashlib.sha256(weights.read_bytes()).hexdigest()
+    with h5py.File(filename, "r+") as dataset:
+        for demo in dataset["data"].values():
+            if "obs" not in demo:
+                continue
+            obs = demo["obs"]
+            if "gripper_sdk_force_estimate_N" not in obs:
+                raise ValueError(f"Missing Xense force estimates in {demo.name}")
+            estimate = obs["gripper_sdk_force_estimate_N"]
+            force = obs["physx_target_contact" if "physx_target_contact" in obs else "gripper_net_force"]
+            shape = (len(demo["actions"]), 1, 2, 3)
+            if estimate.shape != shape or force.shape != shape:
+                raise ValueError(f"Bad Xense force observation shapes in {demo.name}: {estimate.shape}, {force.shape}")
+            if not np.isfinite(estimate[:]).all() or not np.isfinite(force[:]).all():
+                raise ValueError(f"Nonfinite force in {demo.name}")
+            if "physx_pad_force_N" not in obs:
+                pad = obs.create_dataset("physx_pad_force_N", data=force[:, 0], compression="gzip")
+            else:
+                pad = obs["physx_pad_force_N"]
+                np.testing.assert_array_equal(pad[:], force[:, 0])
+            for field in (pad, force):
+                field.attrs.update(source="PhysX contact + friction", unit="N", side_order="left,right",
+                                   axes="XYZ", compression="left +Z, right -Z")
+            estimate.attrs.update(source="Taco Xense force estimator", unit="SDK-equivalent N",
+                                  side_order="left,right", axes="XYZ", compression="both negative Z",
+                                  calibration=calibration, model_sha256=digest, sampling="20 Hz, causal")
+            if "xensim_force_raw" in obs:
+                obs["xensim_force_raw"].attrs.update(source="XenSim FEM", unit="raw, uncalibrated")
+            print(f"[XenseForce] {demo.name} {calibration}, {shape[0]} samples, model {digest[:12]}")
 
 
 def read_hdf5_episode_source_info(dataset_file: str, episode_name: str) -> dict[str, str]:
@@ -541,7 +580,8 @@ class ReplaySimTactileForceVisualizer:
             for axis in ("x", "y", "z")
         }
         self.series["squeeze_pos"] = []
-        self.series["applied_norm"] = []
+        self.series["left_norm"] = []
+        self.series["right_norm"] = []
         self.series["abs_left_z"] = []
         self.series["abs_right_z"] = []
 
@@ -569,16 +609,10 @@ class ReplaySimTactileForceVisualizer:
         lz = float(left[2])
         rz = float(right[2])
         common = min(abs(lz), abs(rz))
-        applied = np.array(
-            [
-                float(left[0] + right[0]),
-                float(left[1] + right[1]),
-                lz + rz - common * (float(np.sign(lz)) + float(np.sign(rz))),
-            ],
-            dtype=np.float32,
-        )
         self.series["squeeze_pos"].append(float(2.0 * common))
-        self.series["applied_norm"].append(float(np.linalg.norm(applied)))
+        # Each pad has its own sensor frame. Do not add their XYZ vectors.
+        self.series["left_norm"].append(float(np.linalg.norm(left)))
+        self.series["right_norm"].append(float(np.linalg.norm(right)))
         self.series["abs_left_z"].append(abs(lz))
         self.series["abs_right_z"].append(abs(rz))
 
@@ -597,15 +631,16 @@ class ReplaySimTactileForceVisualizer:
         ax = self.axs[2, 0]
         ax.cla()
         ax.plot(t, self.series["squeeze_pos"], "r-", label="squeeze_pos")
-        ax.set_title("Positive squeeze: 2*min(|Lz|, |Rz|)")
+        ax.set_title("2*min(|Lz|, |Rz|)")
         ax.set_ylabel("N")
         ax.legend(loc="upper right")
         ax.grid(True, alpha=0.2)
 
         ax = self.axs[2, 1]
         ax.cla()
-        ax.plot(t, self.series["applied_norm"], "m-", label="applied_norm")
-        ax.set_title("Applied force norm (sim)")
+        ax.plot(t, self.series["left_norm"], "b-", label="left")
+        ax.plot(t, self.series["right_norm"], "g-", label="right")
+        ax.set_title("Per-finger magnitude")
         ax.set_ylabel("N")
         ax.legend(loc="upper right")
         ax.grid(True, alpha=0.2)
@@ -979,7 +1014,7 @@ TACTILE_OUTPUT_TYPES = ("markers_rgb", "tactile_rgb")
 
 
 def normalize_tactile_output_types(
-    tactile_output_type: str = "markers_rgb",
+    tactile_output_type: str = "tactile_rgb",
     tactile_output_types: list[str] | None = None,
 ) -> list[str]:
     """Validate tactile output types while preserving request order."""
@@ -1001,7 +1036,7 @@ def save_tactile_images(
     frame_index: int,
     video: bool,
     tactile_sensor_list: list,
-    tactile_output_type: str = "markers_rgb",
+    tactile_output_type: str = "tactile_rgb",
     task_suite: str | None = None,
     task_id: int | None = None,
     task: str | None = None,
@@ -1083,7 +1118,7 @@ def process_successful_tactile_videos(
     tactile_outputs_save_dir: str | None,
     video: bool,
     tactile_sensor_list: list,
-    tactile_output_type: str = "markers_rgb",
+    tactile_output_type: str = "tactile_rgb",
     task_suite: str | None = None,
     task_id: int | None = None,
     task: str | None = None,
@@ -1128,7 +1163,7 @@ def process_failed_tactile_videos(
     tactile_outputs_save_dir: str | None,
     video: bool,
     tactile_sensor_list: list,
-    tactile_output_type: str = "markers_rgb",
+    tactile_output_type: str = "tactile_rgb",
     task_suite: str | None = None,
     task_id: int | None = None,
     task: str | None = None,

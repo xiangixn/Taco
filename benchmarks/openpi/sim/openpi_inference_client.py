@@ -141,6 +141,7 @@ def set_task_env_vars(task_domain: str, task_suite: str, task_id: int) -> None:
     os.environ["TASK_SUITE"] = str(task_suite)
     os.environ["TASK_ID"] = str(int(task_id))
     if str(task_domain).lower().strip() == "realworld":
+        os.environ.setdefault("TACTILE_BACKEND", "xensim")
         os.environ["REALWORLD_TASK_SUITE"] = str(task_suite)
         os.environ["REALWORLD_TASK_ID"] = str(int(task_id))
 
@@ -749,7 +750,7 @@ class OpenpiClientArguments(ClosedLoopArguments):
     #   5: 保存逐帧挤压力（预测/实测）到 <debug_path>/gripper_force/。
     #   6: 逐帧保存：
     #        - 双相机 RGB（第三人称 agentview + 腕部 eye_in_hand）
-    #        - 左右触觉 markers_rgb（gsmini_left/right）
+    #        - 左右指触觉图像（RealWorld 跟随 tactile_output_type，LIBERO 保留 markers_rgb）
     #        - 夹持/外力的预测量与实测量（含 3D 向量与 squeeze/ap 派生指标）
     #      输出目录：<debug_run_dir>/exp_XXX/...；未指定时回退到 <debug_path>/<timestamp>/exp_XXX/...
     #   7: 实时绘制当前 experiment 内 gripper 指令、实际执行值与跟踪误差，不保存文件
@@ -1415,10 +1416,14 @@ def compose_preview_frame(
     eye_in_hand: np.ndarray | None,
     left_markers: np.ndarray | None,
     right_markers: np.ndarray | None,
+    tactile_output_type: str = "markers_rgb",
 ) -> np.ndarray:
     top = np.hstack((_make_tile(agentview, "agentview"), _make_tile(eye_in_hand, "eye_in_hand")))
     bottom = np.hstack(
-        (_make_tile(left_markers, "left markers_rgb"), _make_tile(right_markers, "right markers_rgb"))
+        (
+            _make_tile(left_markers, f"left {tactile_output_type}"),
+            _make_tile(right_markers, f"right {tactile_output_type}"),
+        )
     )
     return np.vstack((top, bottom))
 
@@ -1452,8 +1457,10 @@ class DebugPreviewVideoWriter:
         *,
         fps: int = DEFAULT_VIDEO_FPS,
         ffmpeg_path: str = "/usr/bin/ffmpeg",
+        tactile_output_type: str = "markers_rgb",
     ) -> None:
         self.output_path = Path(output_path)
+        self.tactile_output_type = tactile_output_type
         self.fps = int(fps)
         self.frame_count = 0
         self._process: subprocess.Popen[bytes] | None = None
@@ -1514,7 +1521,9 @@ class DebugPreviewVideoWriter:
         if self._closed or self._process is None or self._process.stdin is None or self._error is not None:
             return False
         try:
-            preview = compose_preview_frame(agentview, eye_in_hand, left_markers, right_markers)
+            preview = compose_preview_frame(
+                agentview, eye_in_hand, left_markers, right_markers, self.tactile_output_type
+            )
             self._process.stdin.write(preview.tobytes())
             self.frame_count += 1
             return True
@@ -1762,6 +1771,7 @@ def run_closed_loop_policy(  # noqa: C901
     action_mapper: Callable[..., np.ndarray] | None = None,
 ) -> dict[str, object]:
     """Run one task and return its evaluation metrics."""
+    video_tactile_output_type = args.tactile_output_type if args.task_domain == "realworld" else "markers_rgb"
     tactile_buf = _OnlineTactileBuffer(
         tactile_sensors=args.tactile_sensor_names,
         tactile_output_type=args.tactile_output_type,
@@ -1833,7 +1843,7 @@ def run_closed_loop_policy(  # noqa: C901
                 "tactile_sensor_names": list(args.tactile_sensor_names),
                 "tactile_output_type": args.tactile_output_type,
                 "model_tactile_output_type": args.tactile_output_type,
-                "video_tactile_output_type": "markers_rgb",
+                "video_tactile_output_type": video_tactile_output_type,
                 "tactile_backend": os.environ.get("TACTILE_BACKEND"),
                 "debug_mode": int(args.debug_mode),
                 "debug_path": str(args.debug_path),
@@ -1842,7 +1852,9 @@ def run_closed_loop_policy(  # noqa: C901
                 "prompt_adverbs": list(args.prompt_adverbs) if args.prompt_adverbs else [],
                 "prompt_seed": int(args.prompt_seed),
                 "timestamp": ts,
-                "video_layout": ["agentview", "eye_in_hand", "left_markers_rgb", "right_markers_rgb"],
+                "video_layout": [
+                    "agentview", "eye_in_hand", f"left_{video_tactile_output_type}", f"right_{video_tactile_output_type}"
+                ],
                 "video_codec": "h264",
                 "video_encoder": "libx264",
                 "video_pixel_format": "yuv420p",
@@ -2031,7 +2043,9 @@ def run_closed_loop_policy(  # noqa: C901
                     mode6_exp_dir = capture_mode6_root / f"exp_{exp_idx:03d}"
                     mode6_exp_dir.mkdir(parents=True, exist_ok=True)
                     mode6_force_fh = open(mode6_exp_dir / "forces.jsonl", "w", encoding="utf-8")
-                    mode6_video_writer = DebugPreviewVideoWriter(mode6_exp_dir / "preview.mp4")
+                    mode6_video_writer = DebugPreviewVideoWriter(
+                        mode6_exp_dir / "preview.mp4", tactile_output_type=video_tactile_output_type
+                    )
                 except Exception as e:
                     print(f"[DebugMode 6] Failed to init exp dir/log for exp_{exp_idx:03d}: {e}")
                     mode6_force_fh = None
@@ -2116,9 +2130,9 @@ def run_closed_loop_policy(  # noqa: C901
                         "object_poses_end": {},
                         "camera_names": list(args.camera_names),
                         "tactile_sensor_names": list(args.tactile_sensor_names),
-                        "tactile_output_type_saved": "markers_rgb",
+                        "tactile_output_type_saved": video_tactile_output_type,
                         "model_tactile_output_type": args.tactile_output_type,
-                        "video_tactile_output_type": "markers_rgb",
+                        "video_tactile_output_type": video_tactile_output_type,
                         "tactile_backend": os.environ.get("TACTILE_BACKEND"),
                         "video_file": "preview.mp4",
                         "video_codec": "h264",
@@ -2591,9 +2605,7 @@ def run_closed_loop_policy(  # noqa: C901
                             for tac_name in list(args.tactile_sensor_names)[:2]:
                                 try:
                                     output = env.unwrapped.scene.sensors[tac_name].data.output
-                                    tactile_frames.append(
-                                        _to_uint8_rgb(output["markers_rgb"][0]) if "markers_rgb" in output else None
-                                    )
+                                    tactile_frames.append(_to_uint8_rgb(output[video_tactile_output_type][0]))
                                 except Exception:
                                     tactile_frames.append(None)
                             tactile_frames.extend([None] * (2 - len(tactile_frames)))

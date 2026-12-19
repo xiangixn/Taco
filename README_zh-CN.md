@@ -200,10 +200,14 @@ conda activate taco
 ```bash
 python scripts/tools/replay/replay_realworld.py \
   --task_suite pick_and_place --task_ids 2 --limit_per_task 1 \
-  --video --tactile_output_types markers_rgb tactile_rgb
+  --video
 ```
 
-本次回放验证中，任务 2 导出 173 步 HDF5 和 6 路各 173 帧的视频。用 `Finished replaying` 核对成功与失败数。启动出错时，查看日志里的 `[ReplayInit]` 和异常堆栈。
+RealWorld 的 xArm UMI 回放默认使用 [Xense 视触觉仿真](docs/tactile.md)，需先安装 XenSim 运行包。加 `--video` 导出第三视角、腕部相机和左右指触觉（`tactile_rgb`）共四路 RGB 视频。
+
+用 20 Hz 末端位姿轨迹和夹爪二值开合指令回放时，这三种物体和试管（`real_plus` 任务 3）默认启用 Xense 指尖力估计器。HDF5 中的 `obs/gripper_sdk_force_estimate_N` 保存估计值，`obs/physx_pad_force_N` 保存 PhysX 指垫反力。
+
+用 `Finished replaying` 核对成功与失败数。启动出错时，查看日志里的 `[ReplayInit]` 和异常堆栈。
 
 每行动作推进 0.05 秒。5 Hz 的录制轨迹直接回放会快 4 倍。保持原时长的做法见[回放时间预检](.agents/skills/taberox-run-replay/SKILL.md#时间预检)。
 
@@ -313,7 +317,7 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 | 路径 | 内容 |
 | --- | --- |
 | [`source/tac_manip/`](source/tac_manip/) | Isaac Lab 扩展，包含任务环境、机器人资产和触觉传感器 |
-| [`scripts/tools/`](scripts/tools/) | 场景构建、回放、标定、数据转换和评估工具 |
+| [`scripts/tools/`](scripts/tools/) | 场景构建、回放、数据转换和评估工具 |
 | [`benchmarks/openpi/`](benchmarks/openpi/) | 仿真与真机 OpenPI 推理客户端 |
 | [`benchmarks/datasets/realworld/`](benchmarks/datasets/realworld/) | Taco 任务配置与示范数据目录约定 |
 | [`docs/`](docs/) | 运行资产、回放格式和触觉仿真文档 |
@@ -321,7 +325,7 @@ python benchmarks/openpi/sim/openpi_inference_client.py \
 ## 指南
 
 - [运行资产](docs/hf_assets.md) · [回放数据格式](docs/realworld_replay_data_spec.md) · [触觉仿真](docs/tactile.md)
-- [回放工具与 LIBERO](scripts/tools/README.md) · [Xense 标定与力调试](.agents/skills/taberox-calibrate-tactile/SKILL.md#4-核对接触与成像) · [LeRobot 转换](.agents/skills/taberox-convert-publish/SKILL.md) · [OpenPI 指南](benchmarks/openpi/README.md)
+- [回放工具与 LIBERO](scripts/tools/README.md) · [LeRobot 转换](.agents/skills/taberox-convert-publish/SKILL.md) · [OpenPI 指南](benchmarks/openpi/README.md)
 
 ## 引用
 

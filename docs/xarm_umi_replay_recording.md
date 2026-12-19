@@ -1,4 +1,6 @@
-# xarm_umi 数据录制说明
+# xarm_umi 的 LIBERO 数据录制说明
+
+本文介绍 `replay_libero.py`。牛奶、可乐、饼干盒和试管的 RealWorld 回放及默认触觉配置见 [Xense 视触觉仿真](tactile.md)。
 
 ## 一、Franka 录制流程梳理（replay_libero.py）
 

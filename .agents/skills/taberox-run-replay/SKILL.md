@@ -53,7 +53,7 @@ source/tac_manip/tac_manip/assets/robots/xarm_umi.py
       └─ effort_limit_sim
 ```
 
-RealWorld 加载 `XARM_UMI_LIBERO_HIGH_PD_WITH_XENSE_CFG`。当前默认刚度/阻尼为 1500/150，仿真 effort 上限为 500。按轮传参即可覆盖默认值；批处理会传给每个 Isaac 子进程。
+RealWorld 加载 `XARM_UMI_LIBERO_HIGH_PD_WITH_XENSE_CFG`。`pick_and_place` 的默认夹爪刚度/阻尼为 1500/150，仿真 effort 上限为 500。`real_plus` 任务 3（试管）单独设置为 415/62。批处理会把每轮的覆盖参数传给各 Isaac 子进程。
 
 | 模式 | 刚度 / 阻尼 | 每轮传参 |
 |---|---|---|
@@ -61,7 +61,7 @@ RealWorld 加载 `XARM_UMI_LIBERO_HIGH_PD_WITH_XENSE_CFG`。当前默认刚度/�
 | Firm 对照 | 1000 / 100 | `--augmentation_stiffness 1000 --augmentation_damping 100` |
 
 - 刚度影响闭合受阻后的执行力度。阻尼抑制闭合时的冲击和振荡。`--augmentation_effort_limit` 单独设置执行上限。要改长期默认值，在 `xarm_umi.py` 里只调主动的 `xarm_gripper`。
-- 比较两组时，两次都用同一条源轨迹、同一场景和同一 effort 上限。可用 `--task_ids 2 --limit_per_task 1` 固定输入，给两轮指定各自的输出目录，加 `--save_force_plot` 记录实际左右指力，并比较是否抬起、是否滑落、是否入篮。碰上抖动或冲击，先单独试阻尼。需要增加夹持时，先确认双侧有接触、物体质量和摩擦合适，再小幅试刚度。
+- 比较两组时，两次都用同一条源轨迹、同一场景和同一 effort 上限。可用 `--task_ids 2 --limit_per_task 1` 固定输入，给两轮指定各自的输出目录，加 `--save_force_plot` 记录左右指估计力，并比较是否抬起、是否滑落、是否入篮。碰上抖动或冲击，先单独试阻尼。需要增加夹持时，先确认双侧有接触、物体质量和摩擦合适，再小幅试刚度。
 - 指定牛顿目标时用 `--target_squeeze_force`，它开启回放的力反馈，目标是双指总夹取力。500/50 和 1000/100 分别是刚度/阻尼数值。此前 task 2 的同一条轨迹用两组 PD 都成功入篮，用 6 N 力反馈时未入篮。
 
 ### 输入预检
@@ -90,7 +90,7 @@ python scripts/tools/replay/replay_realworld.py \
   --output_replayed_demos_dir "$REPLAY_TEST_DIR/replayed_demos" \
   --output_replayed_videos_dir "$REPLAY_TEST_DIR/video_datasets" \
   --work_dir "$REPLAY_TEST_DIR/work" \
-  --video --tactile_output_types markers_rgb tactile_rgb
+  --video
 ```
 
 需要将 Firm task 2 映射为 Gentle 时，把 `--task_ids 2 3` 替换为：
@@ -101,13 +101,15 @@ python scripts/tools/replay/replay_realworld.py \
 
 用 `--assembled_dir` 指定输入副本，用 `--scene_task_id` 选择其他场景。省略输出目录参数时，批量回放写入 `benchmarks/datasets/replay/replay_<YYYYMMDD_HHMMSS>/`。
 
+xArm UMI 默认启用 [Xense 视触觉仿真](../../../docs/tactile.md)。用 20 Hz 末端位姿轨迹和夹爪二值开合指令回放牛奶、可乐、饼干盒和试管（`real_plus` 任务 3）时，力图默认显示 Xense 指尖力估计器的输出。HDF5 的 `obs/gripper_sdk_force_estimate_N` 保存估计值，`obs/gripper_net_force` 和 `obs/physx_pad_force_N` 保留物理反力。
+
 | 需要什么 | 回放选项 |
 |---|---|
 | 第三视角和腕部 RGB | `--video --camera_view_list agentview eye_in_hand` |
 | 相机深度视频 | 在 `--video` 基础上加 `--save_depth` |
-| 双指触觉 | `--video --tactile_sensor_list xense_left xense_right --tactile_output_types markers_rgb tactile_rgb` |
-| 每个 demo 的实际力曲线 | `--save_force_plot`，可用 `--force_plot_dir` 另设根目录 |
-| 改后端 | `--tactile_backend taxim_fots` 或 `--tactile_backend xensim`，确认相应侧标定文件已安装 |
+| 相机和双指触觉 RGB | `--video` 默认导出两路相机和两路 `tactile_rgb` |
+| 每个 demo 的指尖力曲线 | `--save_force_plot`，可用 `--force_plot_dir` 另设根目录 |
+| 触觉后端 | 默认 `xensim`，用 `--tactile_backend taxim_fots` 切换到 Taxim/FOTS |
 
 ### 单条 Replay 模板
 
@@ -122,10 +124,7 @@ export OUTPUT_REPLAYED_VIDEOS_DIR="$REPLAY_TEST_DIR/video_datasets"
 python scripts/tools/replay/replay_realworld.py \
   --task_suite pick_and_place --task_id 2 \
   --dataset_file "$ASSEMBLED_HDF5" --demo_id 0 \
-  --video \
-  --camera_view_list agentview eye_in_hand \
-  --tactile_sensor_list xense_left xense_right \
-  --tactile_output_types markers_rgb tactile_rgb
+  --video
 ```
 
 单文件模式从 `HDF5_TRAJ_SOURCE_DIR` 配置场景；同一任务匹配多个文件时，用 `--dataset_file` 选定轨迹。用 `--dump_data --output_file <output.hdf5>` 导出 Replay HDF5。单文件回放可用 `--output_failure_record_file` 指定失败记录，批处理会按任务生成路径。
@@ -153,6 +152,6 @@ simulated_duration = executed_sim_steps / simulator_hz
 ### 输出验证
 
 1. 在 `replayed_demos/batch_manifests/<task>_manifest.jsonl` 对照 `source_file`、`source_demo` 和 `merged_demo`。例如每个源文件可能都叫 `demo_0`，合并后要通过 manifest 才能知道它的编号。
-2. 看 `Finished replaying` 的总数、成功数和失败数，回查 `replayed_demos/failure_records/<task>_failures.jsonl`。启动错误或子进程提前退出会返回非零。启动成功但物体没抬起、滑落或未入篮时，按场景和实际力排查接触。
+2. 看 `Finished replaying` 的总数、成功数和失败数，回查 `replayed_demos/failure_records/<task>_failures.jsonl`。启动错误或子进程提前退出会返回非零。启动成功但物体没抬起、滑落或未入篮时，结合场景和 PhysX 指垫反力排查接触。
 3. 检查保存的 HDF5 各 demo 的动作、观测及力，逐路解码 RGB、深度或触觉视频，核对帧数和时长。需要严格同比时，用同一段动作、同一场景重新跑并比较。
 4. 记录源 task、输出 task、场景 task、轨迹来源、PD 或目标力、时间步、帧数，以及成功/失败的 demo。完成抽样后清理临时输出。

@@ -14,7 +14,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, TextIO
@@ -174,7 +174,7 @@ class EvaluationConfig:
 
     openpi_script: str = DEFAULT_OPENPI_SCRIPT
     gr00t_script: str = "benchmarks/gr00t/gr00t_inference_client.py"
-    tactile_backend: str = "taxim_fots"
+    tactile_backend: str = field(default_factory=lambda: os.getenv("TACTILE_BACKEND", "xensim"))
     tactile_output_type: str = "tactile_rgb"
     tactile_image_layout: str = "mosaic_4x4"
     # Auto enables Pick and Place force alignment for OpenPI hybrid simulation.
@@ -293,7 +293,7 @@ def build_subprocess_env(
     workspace_root: Path,
     base_env: Optional[dict[str, str]] = None,
 ) -> dict[str, str]:
-    """Build the child environment, pinning realword to this checkout and Taxim."""
+    """Use this checkout and the selected tactile backend for RealWorld tasks."""
     env = dict(os.environ if base_env is None else base_env)
     env["PYTHONUNBUFFERED"] = "1"
     env.setdefault("USE_RELATIVE_MODE", "False")
@@ -1091,7 +1091,7 @@ def save_success_rates_json(results: list[dict], output_file: Path, config: Eval
             "tactile_output_type": config.tactile_output_type
             if config.policy_model == "openpi"
             else None,
-            "video_tactile_output_type": "markers_rgb"
+            "video_tactile_output_type": config.tactile_output_type
             if config.evaluation_profile == REALWORD_PROFILE
             else None,
             "invert_gripper_output": True
@@ -1194,10 +1194,10 @@ def save_success_rates_txt(results: list[dict], output_file: Path, config: Evalu
         if config.evaluation_profile:
             f.write(f"  Evaluation profile: {config.evaluation_profile}\n")
         if config.evaluation_profile == REALWORD_PROFILE:
-            f.write("  Scene task mapping: 0-5 -> 6\n")
+            f.write(f"  Scene task mapping: {REALWORD_SCENE_TASK_IDS}\n")
             f.write(f"  Tactile backend: {config.tactile_backend}\n")
             f.write(f"  Model tactile output: {config.tactile_output_type}\n")
-            f.write("  Video tactile output: markers_rgb\n")
+            f.write(f"  Video tactile output: {config.tactile_output_type}\n")
             f.write(f"  Force alignment: {config.force_alignment or 'disabled'}\n")
         f.write(f"  Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write("\n" + "=" * 60 + "\n\n")

@@ -131,9 +131,10 @@ def convert_episode(row, result, idx, global_start, out, catalog):
 
     image = sample_video(find("demo_0_agentview_rgb.mp4"), n, selected, (224, 224))
     wrist = sample_video(find("demo_0_eye_in_hand_rgb.mp4"), n, selected, (224, 224))
-    # Reference dataset uses current left/right marker-overlay tactile RGB, side by side.
-    left = sample_video(find("demo_0_xense_left_markers_rgb.mp4"), n, selected, (112, 224))
-    right = sample_video(find("demo_0_xense_right_markers_rgb.mp4"), n, selected, (112, 224))
+    # Choose one modality for both fingers. Incomplete RGB pairs must fail the lookup.
+    tactile_type = "tactile_rgb" if any(p.name.endswith("_tactile_rgb.mp4") for p in vids) else "markers_rgb"
+    left = sample_video(find(f"demo_0_xense_left_{tactile_type}.mp4"), n, selected, (112, 224))
+    right = sample_video(find(f"demo_0_xense_right_{tactile_type}.mp4"), n, selected, (112, 224))
     touch = [np.concatenate([l, r], axis=1) for l, r in zip(left, right)]
     values = {
         "image": image_array(image),
@@ -165,6 +166,8 @@ def convert_episode(row, result, idx, global_start, out, catalog):
             "trial_id": row["trial_id"],
             "force_filter_stats": filter_stats,
             "tactile_image_layout": "current_lr",
+            "tactile_output_type": tactile_type,
+            "force_channel": "gripper_net_force",
             "gripper_mapping": "main/benchmarks/common/gripper_action_mapping.py::map_xarm_sim_gripper_observation_to_model",
             "gripper_travel_m": 0.045,
         },
@@ -260,7 +263,7 @@ def run(args):
         lengths.append(n)
         task_indices.append(ti)
         global_start += n
-        print("CONVERTED", idx, row["trial_id"], n, text, flush=True)
+        print("CONVERTED", idx, row["trial_id"], n, prov["tactile_output_type"], prov["force_channel"], text, flush=True)
     write_metadata(
         out,
         marker_dim_2m=440,
@@ -290,17 +293,19 @@ def run(args):
             "format_writer_sha256": sha256(format_source),
             "converter_sha256": sha256(__file__),
             "tactile_layout": "current_lr",
+            "tactile_output_types": sorted({episode["tactile_output_type"] for episode in provenance}),
+            "force_channel": "gripper_net_force",
             "state": "TCP xyz metres + continuous rotvec radians + normalized gripper openness",
             "actions": "Next sampled state and next sampled filtered bilateral XYZ forces; final frame repeats current state/forces.",
             "force": "Original simulator sensor-local Newton units, reference causal force filter before 5 Hz subsampling. No empirical per-task force fitting.",
             "gripper": "Reuse main-branch map_xarm_sim_gripper_observation_to_model: 1 - clip(abs(q)/0.045, 0, 1). Model units 0=closed, 1=open. Replay q=0 is open, abs(q)=0.045 is closed.",
             "gripper_mapping_sha256": sha256(gripper_source),
-            "force_coordinate_convention": "Simulator pad-local coordinates preserved, matching the main replay converter default force_alignment=None. This differs from the measured Xense force directions for Pick and Place. Optional object/task-specific force projection is not applied to replacement assets.",
+            "force_coordinate_convention": "Replacement assets use PhysX pad-local XYZ from gripper_net_force. No object-specific Xense calibration or task projection is applied.",
             "sampling": "Exact simulator 20 Hz -> reference 5 Hz; source frame indices retained per episode.",
         },
     )
     (out / "README.txt").write_text(
-        f'Tabero aligned LeRobot v2.1: {len(rows)} episodes, {global_start} frames at 5 Hz.\n\nReference content contract: xiangxin0923/realworld_task820_current.\nThree embedded RGB PNG images per frame: image, wrist_image, tactile_image (224x224x3).\nstate: 7; actions: 13; tactile_gripper_force: 8x6; tactile_marker_motion: 9x440x2.\nNo external MP4 files are required by the dataset reader.\n\nRead with LeRobot 0.3.3:\nfrom lerobot.datasets.lerobot_dataset import LeRobotDataset\ndataset = LeRobotDataset(repo_id="local/{out.name}", root="/path/to/{out.name}")\n\nPrompts identify the visually inspected interactive asset and preserve Firmly/Gently task semantics.\nSource batch, original task IDs, simulator force parameters, source hashes and sampled frame indices are retained in meta/.\nOriginal candidate/review status is retained in source_manifest.json; this conversion does not add full manual video review for every episode.\n'
+        f'Tabero aligned LeRobot v2.1: {len(rows)} episodes, {global_start} frames at 5 Hz.\n\nReference content contract: xiangxin0923/realworld_task820_current.\nThree embedded RGB PNG images per frame: image, wrist_image, tactile_image (224x224x3).\nstate: 7; actions: 13; tactile_gripper_force: 8x6; tactile_marker_motion: 9x440x2.\nNo external MP4 files are required by the dataset reader.\n\nRead with LeRobot 0.3.3:\nfrom lerobot.datasets.lerobot_dataset import LeRobotDataset\ndataset = LeRobotDataset(repo_id="local/{out.name}", root="/path/to/{out.name}")\n\nPrompts identify the visually inspected interactive asset and preserve Firmly/Gently task semantics.\nEach entry in meta/source_episodes.jsonl records the selected tactile video type, physical force channel, original task, source hashes and sampled frame indices.\nOriginal candidate/review status is retained in source_manifest.json; this conversion does not add full manual video review for every episode.\n'
     )
     jd(
         out / "CONVERSION_REPORT.json",

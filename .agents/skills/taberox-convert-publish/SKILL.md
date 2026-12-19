@@ -26,9 +26,17 @@ python -m pip check
 | 真实世界原始 HDF5 与录制 MP4 | `benchmarks/convert/convert_realworld_to_lerobot.py` | 依据第三视角相机时间戳建立固定目标时间线。默认 5 Hz，用 `--fps` 改变采样频率。 |
 | Replay HDF5 与 Replay 视频/触觉目录 | `benchmarks/convert/convert_replayed_to_lerobot.py` | 按相机、触觉和轨迹帧数整理输出，用 `--fps` 写入帧率元数据，并按 `index / fps` 生成时间戳。各流帧数一致时，保留同样的输出帧数。 |
 
-### Pick and Place 触觉力对齐
+### Replay 转换的触觉与指尖力
 
-Replay 转 LeRobot 默认保留原始仿真力。需要对齐到训练坐标时，记录对应的真机数据版本、任务编号和 Firm/Gentle 分组。`--force-alignment pick_and_place` 按任务使用已有的左右 XYZ 映射。用同任务的真机轨迹核对方向、张开时的零点、接触幅值和分布。`--save-force-plots` 保存转换前后仿真力的对照曲线，另外取匹配的真机轨迹验证对齐。没有对应 preset 时，记录输出为原始仿真力。
+标准回放转 LeRobot 时，触觉视频优先读取 `tactile_rgb`，指尖力优先使用 Xense 指尖力估计器输出的 `obs/gripper_sdk_force_estimate_N`。缺少估计值时，使用 `obs/gripper_net_force` 中的物理反力。试管插架用 `--task-suite real_plus --task-ids 3`。
+
+| 选项 | 力来源 |
+|---|---|
+| `--force-alignment xense` | 强制使用 Xense 估计值，缺少该通道时报错 |
+| `--force-alignment raw` | 保留原始物理反力 |
+| `--force-alignment pick_and_place` | 仅用于旧流程，按任务映射原始物理反力的左右指 XYZ |
+
+用 `--save-force-plots` 保存对照曲线。按任务和 Firm/Gentle 分组，与真机轨迹核对方向、张开时的零点和接触幅度。
 
 `actions[:, 7:13]` 和 `tactile_gripper_force` 的力来自同一序列。验证时按 action 对应的下一帧与力历史窗口的对应帧比较。
 

@@ -200,10 +200,14 @@ The `--video` option uses `/usr/bin/ffmpeg`. On Ubuntu, install FFmpeg with `sud
 ```bash
 python scripts/tools/replay/replay_realworld.py \
   --task_suite pick_and_place --task_ids 2 --limit_per_task 1 \
-  --video --tactile_output_types markers_rgb tactile_rgb
+  --video
 ```
 
-In the replay smoke test, task 2 produced a 173-step HDF5 and six 173-frame videos. Check the `Finished replaying` success and failure counts. For a startup failure, look for the `[ReplayInit]` message and traceback.
+RealWorld xArm UMI replay uses [Xense Tactile Simulation](docs/tactile.md) by default. Install the XenSim runtime before replay. With `--video`, you get third-person and wrist RGB videos plus one `tactile_rgb` video per finger.
+
+For these three objects and the test tube (`real_plus` task 3), 20 Hz end-effector replay with binary gripper commands uses the Xense force estimator. The HDF5 file stores the estimates in `obs/gripper_sdk_force_estimate_N` and the PhysX contact forces in `obs/physx_pad_force_N`.
+
+Check the `Finished replaying` success and failure counts. For a startup failure, look for the `[ReplayInit]` message and traceback.
 
 Each row advances the simulator by 0.05 s. A 5 Hz recording replays at four times its recorded speed. For the original duration, see the [replay timing guide](.agents/skills/taberox-run-replay/SKILL.md#时间预检).
 
@@ -313,7 +317,7 @@ Sim in these mixtures combines simulation replay and ReplayPlus.
 | Path | Contents |
 | --- | --- |
 | [`source/tac_manip/`](source/tac_manip/) | Isaac Lab extension with environments, robot assets, and tactile sensors |
-| [`scripts/tools/`](scripts/tools/) | Scene setup, replay, calibration, data conversion, and evaluation utilities |
+| [`scripts/tools/`](scripts/tools/) | Scene setup, replay, data conversion, and evaluation utilities |
 | [`benchmarks/openpi/`](benchmarks/openpi/) | Simulation and real-robot OpenPI inference clients |
 | [`benchmarks/datasets/realworld/`](benchmarks/datasets/realworld/) | Taco task configuration and expected demonstration layout |
 | [`docs/`](docs/) | Asset setup, replay format, and tactile simulation documentation |
@@ -321,7 +325,7 @@ Sim in these mixtures combines simulation replay and ReplayPlus.
 ## Guides
 
 - [Runtime assets](docs/hf_assets.md) · [Replay data format](docs/realworld_replay_data_spec.md) · [Tactile simulation](docs/tactile.md)
-- [Replay and LIBERO tools](scripts/tools/README.md) · [Xense calibration and force debug](.agents/skills/taberox-calibrate-tactile/SKILL.md#4-核对接触与成像) · [LeRobot conversion](.agents/skills/taberox-convert-publish/SKILL.md) · [OpenPI guide](benchmarks/openpi/README.md)
+- [Replay and LIBERO tools](scripts/tools/README.md) · [LeRobot conversion](.agents/skills/taberox-convert-publish/SKILL.md) · [OpenPI guide](benchmarks/openpi/README.md)
 
 ## Citation
 

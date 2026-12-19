@@ -160,7 +160,7 @@ def _parse_batch_args() -> tuple[argparse.Namespace, list[str]]:
         default=["xense_left", "xense_right"],
         help="Forwarded when --video is set.",
     )
-    parser.add_argument("--tactile_output_type", default="markers_rgb", choices=["markers_rgb", "tactile_rgb"])
+    parser.add_argument("--tactile_output_type", default="tactile_rgb", choices=["markers_rgb", "tactile_rgb"])
     parser.add_argument(
         "--tactile_output_types",
         nargs="+",
@@ -488,10 +488,10 @@ parser.add_argument(
     "--task_suite",
     type=str,
     default=None,
-    choices=[PICK_AND_PLACE_SUITE, "gentle_grasp"],
+    choices=[PICK_AND_PLACE_SUITE, "gentle_grasp", "real_plus"],
     help="Realworld task suite.",
 )
-parser.add_argument("--task_id", type=int, default=0, help="Task ID in suite config.")
+parser.add_argument("--task_id", type=int, help="Defaults to 3 for real_plus, 0 otherwise.")
 parser.add_argument(
     "--scene_task_id",
     type=int,
@@ -568,7 +568,7 @@ parser.add_argument(
 parser.add_argument(
     "--tactile_output_type",
     type=str,
-    default="markers_rgb",
+    default="tactile_rgb",
     choices=["markers_rgb", "tactile_rgb"],
     help="Tactile output type to export.",
 )
@@ -622,9 +622,9 @@ parser.add_argument(
 parser.add_argument(
     "--tactile_backend",
     type=str,
-    default="taxim_fots",
+    default=None,
     choices=["taxim_fots", "xensim"],
-    help="Tactile simulation backend: taxim_fots (default) or xensim (FEM-based).",
+    help="Default: XenSim for RealWorld. Physics-only runs skip optical simulation.",
 )
 parser.add_argument(
     "--visualize_tactile_force",
@@ -650,10 +650,21 @@ parser.add_argument(
     default=None,
     help="Directory for per-demo force plot PNGs.",
 )
+parser.add_argument("--physics_only", action="store_true", help="Replay dynamics without optical sensors.")
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
 os.environ["REALWORLD_RANDOMIZE_LIGHT"] = "1" if args_cli.randomize_light else "0"
 
+if args_cli.task_id is None:
+    args_cli.task_id = 3 if args_cli.task_suite == "real_plus" else 0
+if args_cli.task_suite == "real_plus" and (args_cli.task_id != 3 or args_cli.scene_task_id not in (None, 3)):
+    parser.error("Only real_plus task 3 (tube) has a simulation scene. Tasks 0-2 are recording metadata.")
+if args_cli.tactile_backend is None:
+    args_cli.tactile_backend = (
+        "taxim_fots" if args_cli.physics_only else os.getenv("TACTILE_BACKEND", "xensim").strip().lower()
+    )
+if args_cli.physics_only and args_cli.task_suite in (PICK_AND_PLACE_SUITE, "real_plus"):
+    os.environ.setdefault("TACO_PAD_CONTACTS", "1")
 if args_cli.task_suite is None:
     parser.error("--task_suite is required.")
 if args_cli.task_suite == PICK_AND_PLACE_SUITE and args_cli.task_id not in PICK_AND_PLACE_TASKS:
@@ -668,7 +679,17 @@ if args_cli.video and len(args_cli.camera_view_list) == 0 and len(args_cli.tacti
     args_cli.tactile_sensor_list = ["xense_left", "xense_right"]
 if args_cli.viz_tactile and len(args_cli.tactile_sensor_list) == 0:
     args_cli.tactile_sensor_list = ["xense_left", "xense_right"]
-args_cli.enable_cameras = True
+if args_cli.task_suite == "real_plus":
+    os.environ.setdefault("HDF5_TRAJ_SOURCE_DIR", str(DEFAULT_ASSEMBLED_DIR))
+    # The compliant rack and small tube use CPU PhysX. RTX cameras can still render.
+    if not any(x == "--device" or x.startswith("--device=") for x in sys.argv[1:]):
+        args_cli.device = "cpu"
+if args_cli.physics_only and (
+    args_cli.video or args_cli.viz_camera or args_cli.viz_tactile
+    or args_cli.dump_data or args_cli.tactile_backend != "taxim_fots"
+):
+    parser.error("--physics_only requires taxim_fots without optical outputs or data export.")
+args_cli.enable_cameras = not args_cli.physics_only
 
 if args_cli.augmentation_no_overwrite:
     if not args_cli.dump_data or not args_cli.output_file or not args_cli.video:
@@ -694,6 +715,7 @@ import tac_manip  # noqa: F401  # ensure gym envs are registered
 
 from scripts.tools.common.camera_teardown import detach_camera_annotators
 from scripts.tools.replay.replay_utils import (
+    annotate_tactile_forces,
     apply_twist_to_quat_wxyz,
     build_tactile_display_mosaic,
     build_replay_episode_label,
@@ -720,6 +742,8 @@ from tac_manip.assets.robots.xarm_umi import (
     XARM_UMI_GRIPPER_DRIVEN_JOINT_NAMES,
     XARM_UMI_GRIPPER_OPEN_VAL,
 )
+from tac_manip.core.sensors.tacex.xense_force import model_path as xense_model_path
+from tac_manip.tasks.manipulation.realworld.mdp.terminations import TubePlacement
 from tac_manip.tasks.manipulation.realworld.mdp.replay_force_gripper_action import (
     ReplayForceGripperActionCfg,
 )
@@ -737,10 +761,12 @@ DEFAULT_REALWORLD_TASK = {
     "eef": {
         "gentle_grasp": "Isaac-RealWorld-GentleGrasp-XarmUmi-IK-Camera-Tactile-v0",
         "pick_and_place": "Isaac-RealWorld-PickAndPlace-XarmUmi-IK-Camera-Tactile-v0",
+        "real_plus": "Isaac-RealWorld-RealPlus-XarmUmi-IK-Camera-Tactile-v0",
     },
     "joint": {
         "gentle_grasp": "Isaac-RealWorld-GentleGrasp-XarmUmi-Joint-Camera-Tactile-v0",
         "pick_and_place": "Isaac-RealWorld-PickAndPlace-XarmUmi-Joint-Camera-Tactile-v0",
+        "real_plus": "Isaac-RealWorld-RealPlus-XarmUmi-Joint-Camera-Tactile-v0",
     },
 }
 
@@ -1052,6 +1078,11 @@ def main():
 
     env_cfg = parse_env_cfg(env_name, device=args_cli.device, num_envs=args_cli.num_envs)
     env_cfg.env_name = env_name
+    if args_cli.physics_only:
+        for name in ("agentview_cam", "eye_in_hand_cam", "xense_left", "xense_right"):
+            setattr(env_cfg.scene, name, None)
+        env_cfg.observations.policy.gripper_marker_motion = None
+        env_cfg.rerender_on_reset = False
     if args_cli.target_squeeze_force is not None:
         env_cfg.actions.gripper_action = ReplayForceGripperActionCfg(
             asset_name="robot",
@@ -1119,6 +1150,7 @@ def main():
         teleop.add_callback("N", _play_cb)
         teleop.add_callback("B", _pause_cb)
         print('Press "B" to pause and "N" to resume replay.')
+    force_term = getattr(env_cfg.observations.policy, "gripper_sdk_force_estimate_N", None)
     force_viz = None
     if args_cli.visualize_tactile_force or args_cli.save_force_plot:
         try:
@@ -1151,6 +1183,9 @@ def main():
     if teleop is not None:
         teleop.reset()
 
+    placement = None
+    if args_cli.task_suite == "real_plus" and success_term is not None:
+        placement = TubePlacement(env, success_term.params["goals"][0])
     replayed = 0
     succeeded = 0
     failed_demo_ids: list[int] = []
@@ -1177,6 +1212,8 @@ def main():
 
                         if success_term is not None and current_episode_indices[env_id] is not None:
                             is_success = bool(success_term.func(env, **success_term.params)[env_id])
+                            if placement is not None:
+                                is_success = placement.finish(env_id) and is_success
                             _print_episode_position_debug(
                                 env,
                                 env_id,
@@ -1283,6 +1320,7 @@ def main():
                                     )
 
                         if next_episode_index is None:
+                            current_episode_indices[env_id] = None
                             continue
 
                         replayed += 1
@@ -1312,7 +1350,7 @@ def main():
                         print(episode_label)
                         if force_viz is not None and env_id == 0:
                             with contextlib.suppress(Exception):
-                                force_viz.reset(episode_label)
+                                force_viz.reset(episode_label + (" | Xense SDK estimate (equivalent N)" if force_term else ""))
                         display_action_info(
                             episode_data,
                             env_name,
@@ -1379,18 +1417,13 @@ def main():
                                 task=env_name,
                                 root_dir_prefix=replay_videos_root,
                             )
-                    step_result = env.step(actions)
-                    if isinstance(step_result, (tuple, list)) and step_result:
-                        step_obs = step_result[0]
-                    else:
-                        step_obs = step_result if isinstance(step_result, dict) else None
-                    if args_cli.viz_camera:
-                        _update_live_camera_display(env, env_id=0)
-                    if args_cli.viz_tactile:
-                        _update_live_tactile_display(env, env_id=0)
-                    if force_viz is not None:
+                    # Video and HDF5 obs both sample the state before applying this action.
+                    if force_viz is not None and frame_indices_for_step[0] is not None:
                         try:
-                            sim_lr_xyz = extract_sim_tactile_force_lr_xyz(obs=step_obs, env_id=0)
+                            sim_lr_xyz = extract_sim_tactile_force_lr_xyz(
+                                obs=env.obs_buf, env_id=0,
+                                channel="gripper_sdk_force_estimate_N" if force_term else "gripper_net_force",
+                            )
                             force_viz.update(
                                 sim_lr_xyz=sim_lr_xyz,
                                 step_index=frame_indices_for_step[0],
@@ -1400,6 +1433,14 @@ def main():
                             with contextlib.suppress(Exception):
                                 force_viz.close()
                             force_viz = None
+                    result = env.step(actions)
+                    if placement is not None:
+                        obs = result[0] if isinstance(result, (tuple, list)) else result
+                        placement.update(env, actions, obs["policy"]["gripper_net_force"], frame_indices_for_step)
+                    if args_cli.viz_camera:
+                        _update_live_camera_display(env, env_id=0)
+                    if args_cli.viz_tactile:
+                        _update_live_tactile_display(env, env_id=0)
             replay_complete = True
             break
 
@@ -1429,6 +1470,8 @@ def main():
             cv2.destroyWindow("Replay Tactile: left | right")
     detach_camera_annotators(env)
     env.close()
+    if force_term is not None and replay_output_file and Path(replay_output_file).is_file() and replayed:
+        annotate_tactile_forces(replay_output_file, xense_model_path(force_term.params["calibration"]))
     if replay_complete and args_cli.batch_completion_file is not None:
         args_cli.batch_completion_file.touch()
 
