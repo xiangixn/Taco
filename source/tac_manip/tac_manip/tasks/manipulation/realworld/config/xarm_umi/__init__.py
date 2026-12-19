@@ -90,14 +90,14 @@ gym.register(
 
 gym.register(
     id="Isaac-RealWorld-RealPlus-XarmUmi-IK-Camera-Tactile-v0",
-    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    entry_point="tac_manip.tasks.manipulation.realworld.tube_renderer:RealPlusTubeRLEnv",
     kwargs={"env_cfg_entry_point": XarmUmiRealWorldRealPlusTactileEnvCfg},
     disable_env_checker=True,
 )
 
 gym.register(
     id="Isaac-RealWorld-RealPlus-XarmUmi-Joint-Camera-Tactile-v0",
-    entry_point="isaaclab.envs:ManagerBasedRLEnv",
+    entry_point="tac_manip.tasks.manipulation.realworld.tube_renderer:RealPlusTubeRLEnv",
     kwargs={"env_cfg_entry_point": XarmUmiRealWorldRealPlusJointTactileEnvCfg},
     disable_env_checker=True,
 )

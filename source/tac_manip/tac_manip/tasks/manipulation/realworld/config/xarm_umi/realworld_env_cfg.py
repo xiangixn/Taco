@@ -45,6 +45,7 @@ from tac_manip.core.sensors import GripperContactSensorCfg
 from tac_manip.core.sensors.tacex.xense_force import MODEL_BY_LABEL
 from tac_manip.core.sensors.tacex.xense_sensor import xense_optical_frame_offset_from_pad
 from tac_manip.tasks.manipulation.realworld import mdp
+from tac_manip.tasks.manipulation.realworld.tube_renderer import TubeCamera
 from tac_manip.tasks.manipulation.libero import mdp as libero_mdp
 
 from isaaclab.markers.config import FRAME_MARKER_CFG  # isort: skip
@@ -730,6 +731,9 @@ class JointPositionTactileXarmUmiRealWorldCameraEnvCfg(ManagerBasedRLEnvCfg):
                 convention="opengl",
             ),
         )
+        if self.realworld_config.is_tube:
+            self.scene.eye_in_hand_cam.class_type = TubeCamera
+            self.scene.agentview_cam.class_type = TubeCamera
 
         # RGB-D 相机帧：FrameTransformer 仅支持刚体。腕部 = link7 + 与上方 TiledCamera 相同位姿。
         # agentview：挂到 Robot/world；marker offset = T_world^{-1} * T_cam（T_cam 与 _agentview_cam_* 一致），随 robot.init_state。

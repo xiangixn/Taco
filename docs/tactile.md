@@ -34,7 +34,7 @@ python scripts/tools/replay/replay_realworld.py --task_suite real_plus --task_id
 echo "$run"
 ```
 
-这条命令回放 36 条记录中的第 4 条。试管资产在 `assets/real_plus/`，物理计算默认使用 CPU。加 `--video` 会用 RTX 显卡导出第三视角、腕部相机和左右指触觉 RGB（`tactile_rgb`）四路视频。只跑物理时，保留 `--headless`，把 `--video --dump_data --output_file ...` 换成 `--physics_only`。
+这条命令回放 36 条记录中的第 4 条。试管资产在 `assets/real_plus/`，物理计算默认使用 CPU。加 `--video` 会导出第三视角、腕部相机和左右指触觉 RGB（`tactile_rgb`）四路视频；其中试管场景的第三视角与腕部 RGB 使用 OpenGL 离屏渲染呈现半透明管身，触觉深度相机仍由 RTX 渲染。只跑物理时，保留 `--headless`，把 `--video --dump_data --output_file ...` 换成 `--physics_only`。
 
 牛奶、可乐和饼干盒按单次抓取分文件保存。选好任务后，用 `--dataset_file` 指定一条 HDF5，传 `--demo_id 0`。
 
